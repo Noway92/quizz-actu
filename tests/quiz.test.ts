@@ -1,0 +1,181 @@
+import { describe, expect, it } from "vitest";
+import { ordonnerQuiz } from "../src/quiz/composition.js";
+import { citationPresente, estPolitique, estSensible, problemesQuestion } from "../src/quiz/filtres.js";
+import { questionSchema, verificationAcceptee } from "../src/quiz/schema.js";
+import { titreCoherent, verifierGroupe } from "../src/quiz/regroupement.js";
+import { choisirSujets, cibleDifficulte, estEligible, panierDe, type Candidat } from "../src/quiz/selection.js";
+
+const MAINTENANT = Date.parse("2026-11-17T12:00:00Z");
+const chapo = "Un chapô suffisamment long pour servir de base à une question de quiz sur l'actualité du jour.";
+
+let compteur = 0;
+const sujet = (categorie: string, nombreSources: number, extra: Partial<Candidat> = {}): Candidat => {
+  const id = ++compteur;
+  return {
+    id,
+    cle: `sujet-${id}`,
+    titre: `Sujet neutre numéro ${id}`,
+    categorie,
+    nombreSources,
+    derniereUtilisation: null,
+    articles: [{ source: "franceinfo", titre: `Titre ${id}`, chapo, url: `https://exemple.fr/${id}`, collecteLe: "2026-11-17T06:00:00Z" }],
+    ...extra,
+  };
+};
+
+describe("éligibilité", () => {
+  it("écarte un sujet utilisé il y a moins de 7 jours, accepte après", () => {
+    expect(estEligible(sujet("france", 3, { derniereUtilisation: "2026-11-14" }), MAINTENANT)).toBe(false);
+    expect(estEligible(sujet("france", 3, { derniereUtilisation: "2026-11-09" }), MAINTENANT)).toBe(true);
+  });
+
+  it("écarte les sujets politiques", () => {
+    expect(estEligible(sujet("politique", 5), MAINTENANT)).toBe(false);
+    expect(estEligible(sujet("france", 5, { titre: "Réforme des retraites du Rassemblement national" }), MAINTENANT)).toBe(false);
+  });
+
+  it("écarte les sujets sensibles, périmés ou sans chapô", () => {
+    expect(estEligible(sujet("monde", 4, { titre: "Un attentat fait 12 morts" }), MAINTENANT)).toBe(false);
+    const vieux = sujet("france", 4);
+    vieux.articles[0].collecteLe = "2026-11-10T06:00:00Z";
+    expect(estEligible(vieux, MAINTENANT)).toBe(false);
+    const sansChapo = sujet("france", 4);
+    sansChapo.articles[0].chapo = "";
+    expect(estEligible(sansChapo, MAINTENANT)).toBe(false);
+  });
+});
+
+describe("sélection", () => {
+  const candidats = [
+    ...Array.from({ length: 10 }, (_, i) => sujet(["france", "economie", "sport", "culture", "tech"][i % 5], 10 - i)),
+    ...Array.from({ length: 5 }, (_, i) => sujet("monde", 8 - i)),
+    ...Array.from({ length: 3 }, (_, i) => sujet("insolite", 2 - (i % 2))),
+  ];
+
+  it("respecte les quotas, le maximum par catégorie et les 10 sujets", () => {
+    const { retenus } = choisirSujets(candidats, MAINTENANT);
+    expect(retenus).toHaveLength(10);
+    const paniers = retenus.map((c) => panierDe(c.categorie));
+    expect(paniers.filter((p) => p === "france")).toHaveLength(6);
+    expect(paniers.filter((p) => p === "monde")).toHaveLength(3);
+    expect(paniers.filter((p) => p === "insolite")).toHaveLength(1);
+    for (const cat of ["france", "economie", "sport", "culture", "tech"]) {
+      expect(retenus.filter((c) => c.categorie === cat).length).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("prend d'abord les sujets les plus couverts et garde une réserve", () => {
+    const { retenus, reserve } = choisirSujets(candidats, MAINTENANT);
+    expect(retenus.some((c) => c.nombreSources === 10)).toBe(true);
+    expect(reserve.length).toBeGreaterThan(0);
+    expect(reserve.every((c) => !retenus.includes(c))).toBe(true);
+  });
+
+  it("répartit la difficulté 3 / 4 / 3, les plus couverts en premier", () => {
+    const { retenus } = choisirSujets(candidats, MAINTENANT);
+    const cibles = [...cibleDifficulte(retenus).values()];
+    expect(cibles.filter((d) => d === 1)).toHaveLength(3);
+    expect(cibles.filter((d) => d === 2)).toHaveLength(4);
+    expect(cibles.filter((d) => d === 3)).toHaveLength(3);
+  });
+});
+
+describe("ordonnancement", () => {
+  it("trie par difficulté croissante et évite deux catégories identiques de suite", () => {
+    const entree = [
+      { difficulte: 2, categorie: "sport" }, { difficulte: 1, categorie: "france" }, { difficulte: 1, categorie: "france" },
+      { difficulte: 1, categorie: "monde" }, { difficulte: 3, categorie: "tech" }, { difficulte: 2, categorie: "sport" },
+      { difficulte: 2, categorie: "culture" },
+    ];
+    const sortie = ordonnerQuiz(entree);
+    expect(sortie.map((e) => e.difficulte)).toEqual([1, 1, 1, 2, 2, 2, 3]);
+    expect(sortie[0].categorie).not.toBe(sortie[1].categorie);
+  });
+});
+
+describe("filtres de contenu", () => {
+  it("détecte les sujets sensibles", () => {
+    expect(estSensible("Le procès du meurtre s'ouvre")).toBe(true);
+    expect(estSensible("Le budget est voté à l'Assemblée")).toBe(false);
+  });
+
+  it("détecte la politique (partis, personnalités, élections)", () => {
+    expect(estPolitique("Marine Le Pen présente son projet")).toBe(true);
+    expect(estPolitique("Le RN propose une réforme")).toBe(true);
+    expect(estPolitique("Élection présidentielle de 2027")).toBe(true);
+    expect(estPolitique("Selfie avec Emmanuel Macron et son épouse")).toBe(true);
+    expect(estPolitique("Arthur Fils remporte les Finales ATP")).toBe(false);
+    expect(estPolitique("Le pont de Crimée a été touché")).toBe(false);
+  });
+
+  it("vérifie la citation malgré accents, casse et guillemets", () => {
+    expect(citationPresente("l'État a annoncé  une hausse", "Hier, L’Etat a annoncé une hausse de 2 %.")).toBe(true);
+    expect(citationPresente("phrase inventée par le modèle", "Hier, l'État a annoncé une hausse.")).toBe(false);
+  });
+
+  it("repère les choix en double, la réponse dans la question et « toutes les réponses »", () => {
+    expect(problemesQuestion({ question: "Quel pays ?", choix: ["Italie", "Espagne", "Italie", "Grèce"], bonneReponse: 0 })).toContain("choix en double");
+    expect(problemesQuestion({ question: "L'Australie accueille quoi ?", choix: ["L'Australie", "Chili", "Inde", "Chine"], bonneReponse: 0 })).toContain("la question contient la réponse");
+    expect(problemesQuestion({ question: "Q ?", choix: ["Paris", "Lyon", "Toutes les réponses", "Nice"], bonneReponse: 0 })).toHaveLength(1);
+    expect(problemesQuestion({ question: "Combien ?", choix: ["9 km", "19 km", "29 km", "39 km"], bonneReponse: 1 })).toContain("choix en suite régulière");
+    expect(problemesQuestion({ question: "Combien ?", choix: ["12 %", "19 %", "27 %", "44 %"], bonneReponse: 1 })).toEqual([]);
+    expect(problemesQuestion({ question: "Quelle ville ?", choix: ["Paris", "Lyon", "Lille", "Nice"], bonneReponse: 1 })).toEqual([]);
+  });
+});
+
+describe("schéma de question", () => {
+  const base = {
+    question: "Quel pays accueillera la Coupe du monde 2027 ?",
+    choix: ["Australie", "Brésil", "Japon", "Canada"],
+    bonneReponse: 0,
+    explication: "L'Australie organise le tournoi.",
+    citation: "L'Australie organisera la compétition en 2027.",
+    categorie: "sport",
+    difficulte: 2,
+    motsCleImage: "rugby world cup",
+  };
+
+  it("accepte une question valide", () => {
+    expect(questionSchema.safeParse(base).success).toBe(true);
+  });
+
+  it("refuse 3 choix, une réponse hors bornes et des caractères non latins", () => {
+    expect(questionSchema.safeParse({ ...base, choix: ["a", "b", "c"] }).success).toBe(false);
+    expect(questionSchema.safeParse({ ...base, bonneReponse: 4 }).success).toBe(false);
+    expect(questionSchema.safeParse({ ...base, explication: "Le ministre de l'Ense教学 a annoncé" }).success).toBe(false);
+  });
+
+  it("n'accepte la vérification que si tout est bon", () => {
+    const ok = { bonneReponseJuste: true, autresChoixFaux: true, neutre: true, ambigue: false, sujetSensible: false, politique: false, raison: "" };
+    expect(verificationAcceptee(ok)).toBe(true);
+    expect(verificationAcceptee({ ...ok, ambigue: true })).toBe(false);
+    expect(verificationAcceptee({ ...ok, sujetSensible: true })).toBe(false);
+    expect(verificationAcceptee({ ...ok, politique: true })).toBe(false);
+  });
+});
+
+describe("regroupement : garde-fous", () => {
+  const art = (titre: string, chapo = "") => ({ titre, chapo });
+
+  it("détache un article sans rapport avec son groupe", () => {
+    const { gardes, detaches } = verifierGroupe([
+      art("Zelensky salue la frappe sur le pont de Crimée"),
+      art("L'Ukraine frappe le pont de Crimée, symbole de l'annexion"),
+      art("Un chat retrouvé vivant sous les décombres à New York"),
+    ]);
+    expect(gardes).toHaveLength(2);
+    expect(detaches[0].titre).toContain("chat");
+  });
+
+  it("détache tout un groupe qui n'a aucun lien interne", () => {
+    const r = verifierGroupe([art("Réforme des retraites au Parlement"), art("Panneau solaire volé en Corse")]);
+    expect(r.gardes).toHaveLength(0);
+    expect(r.detaches).toHaveLength(2);
+  });
+
+  it("remplace un titre du modèle sans rapport avec les articles", () => {
+    const membres = [art("Un chat retrouvé sous les décombres à New York")];
+    expect(titreCoherent("Un panneau solaire volé en Corse-du-Sud", membres)).toBe(membres[0].titre);
+    expect(titreCoherent("Chat retrouvé après l'effondrement à New York", membres)).toContain("Chat retrouvé");
+  });
+});

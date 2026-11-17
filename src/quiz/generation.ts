@@ -1,0 +1,107 @@
+import { reglages } from "../../config/reglages.js";
+import { texteArticle } from "../collecte/texte-article.js";
+import { demanderJson } from "../lib/mistral.js";
+import { citationPresente, problemesQuestion } from "./filtres.js";
+import { questionSchema, verificationAcceptee, verificationSchema, type Question, type Verification } from "./schema.js";
+import type { Candidat } from "./selection.js";
+
+const REGLES = `Tu écris des questions de quiz d'actualité en français pour une vidéo TikTok grand public.
+
+Règles :
+- Question factuelle et neutre, jamais d'opinion ni de jugement. Elle doit se comprendre SANS avoir lu l'article (cite les noms complets, précise le contexte).
+- La bonne réponse figure explicitement dans l'article. Une seule réponse possible : si la question peut avoir deux réponses justes, reformule-la.
+- 4 choix courts. Les 3 mauvais choix sont plausibles : même nature, même ordre de grandeur, même registre que la bonne réponse (jamais absurdes, jamais "toutes les réponses"). Pour une valeur chiffrée : jamais de suite régulière (pas 10/20/30/40, pas +1 an à chaque choix), des valeurs inégalement espacées et crédibles, mais clairement faux d'après l'article. Répartis la position de la bonne réponse au hasard.
+- AUCUNE politique : pas de question sur un parti, un élu, un ministre, un candidat, une élection, un vote, une loi débattue ou une prise de position. Ne nomme jamais une personnalité politique (ni dans la question, ni dans les choix, ni dans l'explication), même si l'article en parle : choisis alors un autre fait de l'article, sans personne, ou renonce.
+- Pas de question sur un décès, un attentat, une victime, un mineur ou une affaire judiciaire en cours.
+- Question de 140 caractères maximum, choix de 60 maximum, explication d'une phrase (160 maximum) qui énonce le fait, sans jamais parler de « l'article », « le titre » ou « selon le texte ».
+- Aucun repère temporel relatif (« ce mardi », « hier », « demain », « cette semaine ») : la vidéo sera vue plus tard. Utilise une date complète ou aucun repère.
+- Les chiffres et dates de la question doivent être exacts : ne jamais déformer ce qui est écrit dans l'article.`;
+
+const CONSIGNES_DIFFICULTE = {
+  1: "Difficulté 1 (facile) : fait central, connu de ceux qui suivent l'actualité.",
+  2: "Difficulté 2 (moyenne) : détail précis mais accessible.",
+  3: "Difficulté 3 (difficile) : détail plus fin ; les mauvais choix doivent être très proches de la bonne réponse.",
+} as const;
+
+export interface ContexteSujet {
+  candidat: Candidat;
+  texte: string;
+  sources: { source: string; url: string }[];
+}
+
+export async function preparerContexte(candidat: Candidat): Promise<ContexteSujet> {
+  const articles = [...candidat.articles].sort((a, b) => b.chapo.length - a.chapo.length);
+  const principal = articles[0];
+  const corps = await texteArticle(principal.url, principal.chapo);
+  const complements = articles
+    .slice(1, 3)
+    .filter((a) => a.chapo)
+    .map((a) => `Titre (${a.source}) : ${a.titre}\n${a.chapo}`);
+  const texte = [`Titre (${principal.source}) : ${principal.titre}`, corps, ...complements].join("\n\n");
+  return { candidat, texte, sources: articles.slice(0, 3).map((a) => ({ source: a.source, url: a.url })) };
+}
+
+export interface ResultatQuestion {
+  question: Question;
+  verification: Verification;
+  essais: number;
+}
+
+export async function genererQuestion(
+  contexte: ContexteSujet,
+  cible: { difficulte: 1 | 2 | 3; type: string },
+  journal: (msg: string) => void = () => {},
+): Promise<ResultatQuestion | null> {
+  const { effortRaisonnement, modeleTexte } = reglages.mistral;
+  const titre = contexte.candidat.titre;
+
+  for (let essai = 1; essai <= reglages.quiz.essaisParQuestion; essai++) {
+    try {
+      const q = await demanderJson({
+        modele: modeleTexte,
+        schema: questionSchema,
+        nomSchema: "question",
+        systeme: REGLES,
+        utilisateur:
+          `Catégorie du sujet : ${contexte.candidat.categorie}.\n${CONSIGNES_DIFFICULTE[cible.difficulte]}\n` +
+          `Type de question souhaité : « ${cible.type} » (si l'article ne s'y prête pas, choisis le type le plus proche).\n\n` +
+          `Article(s) :\n${contexte.texte}\n\nÉcris UNE question. "citation" doit recopier mot pour mot une phrase de l'article qui prouve la bonne réponse. ` +
+          `"difficulte" vaut ${cible.difficulte}.`,
+        effortRaisonnement,
+        temperature: 0.4,
+      });
+
+      if (!citationPresente(q.citation, contexte.texte)) {
+        journal(`citation introuvable (${titre.slice(0, 50)}), essai ${essai}`);
+        continue;
+      }
+      const problemes = problemesQuestion(q);
+      if (problemes.length) {
+        journal(`question rejetée (${problemes.join(", ")}), essai ${essai}`);
+        continue;
+      }
+
+      const verification = await demanderJson({
+        modele: modeleTexte,
+        schema: verificationSchema,
+        nomSchema: "verification",
+        systeme: "Tu es un correcteur strict de quiz d'actualité. Tu ne vois que l'article et la question, pas le raisonnement de l'auteur.",
+        utilisateur:
+          `Article :\n${contexte.texte}\n\nQuestion : ${q.question}\nChoix : ${q.choix.map((c, i) => `${i}. ${c}`).join(" | ")}\n` +
+          `Bonne réponse annoncée : ${q.bonneReponse}\n\nVérifie :\n` +
+          `- bonneReponseJuste : la bonne réponse est exacte d'après l'article ;\n- autresChoixFaux : les 3 autres choix sont faux d'après l'article ;\n` +
+          `- neutre : la question est factuelle, sans opinion, et se comprend seule ;\n` +
+          `- ambigue : un autre choix pourrait être jugé correct, ou la question admet plusieurs lectures (true = problème) ;\n` +
+          `- politique : la question ou les choix nomment une personnalité politique ou un parti, ou portent sur une élection, un vote, une loi débattue ou une prise de position politique (true = problème) ;\n` +
+          `- sujetSensible : la question touche à un décès, un attentat, une victime, un mineur ou une affaire judiciaire en cours (true = problème).`,
+        effortRaisonnement,
+        temperature: 0.2,
+      });
+      if (verificationAcceptee(verification)) return { question: q, verification, essais: essai };
+      journal(`refusée par le correcteur (${titre.slice(0, 50)}) : ${verification.raison}`);
+    } catch (erreur) {
+      journal(`erreur (${titre.slice(0, 40)}) : ${(erreur as Error).message.slice(0, 160)}`);
+    }
+  }
+  return null;
+}

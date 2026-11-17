@@ -1,0 +1,42 @@
+{
+  "name": "quiz-actu",
+  "version": "1.0.0",
+  "description": "GÃ©nÃ©rateur quotidien de vidÃ©os TikTok de quiz d actualitÃ©",
+  "scripts": {
+    "test": "vitest run",
+    "tester-flux": "tsx src/collecte/tester-flux.ts",
+    "typecheck": "tsc --noEmit",
+    "collecter": "tsx --env-file=.env src/collecte/collecter.ts",
+    "regrouper": "tsx --env-file=.env src/quiz/regrouper.ts",
+    "generer": "tsx --env-file=.env src/quiz/generer.ts",
+    "audio": "tsx --env-file=.env src/voix/audio-quiz.ts",
+    "preparer-video": "tsx src/video/preparer.ts",
+    "rendre": "tsx src/video/rendre.ts",
+    "apercu": "remotion studio video/index.tsx --public-dir=video/public",
+    "phrases": "tsx src/voix/lister-phrases.ts"
+  },
+  "dependencies": {
+    "@mistralai/mistralai": "^3.5.0",
+    "@remotion/bundler": "^4.0.544",
+    "@remotion/cli": "^4.0.544",
+    "@remotion/fonts": "^4.0.544",
+    "@remotion/renderer": "^4.0.544",
+    "@supabase/supabase-js": "^2.119.0",
+    "cheerio": "^1.2.0",
+    "fast-xml-parser": "^5.12.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.544",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  },
+  "type": "module",
+  "private": true
+}

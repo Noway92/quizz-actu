@@ -1,0 +1,34 @@
+import { useEffect, useState } from "react";
+import { Audio, continueRender, delayRender, Sequence, staticFile } from "remotion";
+import { Intro, Outro } from "./composants/Ecrans";
+import { Question } from "./composants/Question";
+import { calculerMinutage } from "./minutage";
+import { chargerPolices } from "./theme";
+import type { DonneesVideo } from "./types";
+
+const COULEUR_ACCUEIL = "#2563eb";
+
+export const Quiz = (donnees: DonneesVideo) => {
+  const [pret] = useState(() => delayRender("polices"));
+  useEffect(() => {
+    chargerPolices().then(() => continueRender(pret));
+  }, [pret]);
+
+  const m = calculerMinutage(donnees);
+  return (
+    <>
+      {donnees.musique ? <Audio src={staticFile(donnees.musique.fichier)} volume={donnees.musique.volume} loop /> : null}
+      <Sequence from={m.intro.debut} durationInFrames={m.intro.duree}>
+        <Intro date={donnees.date} couleur={COULEUR_ACCUEIL} audio={donnees.audioIntro} />
+      </Sequence>
+      {donnees.questions.map((q, i) => (
+        <Sequence key={i} from={m.questions[i].debut} durationInFrames={m.questions[i].duree}>
+          <Question q={q} m={m.questions[i]} index={i} couleur={donnees.couleurs[q.categorie] ?? COULEUR_ACCUEIL} dureeChrono={donnees.dureeChrono} />
+        </Sequence>
+      ))}
+      <Sequence from={m.outro.debut} durationInFrames={m.outro.duree}>
+        <Outro couleur={COULEUR_ACCUEIL} audio={donnees.audioOutro} />
+      </Sequence>
+    </>
+  );
+};

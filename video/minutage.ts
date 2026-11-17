@@ -1,0 +1,64 @@
+import type { DonneesVideo } from "./types";
+
+export const FPS = 30;
+export const LARGEUR = 1080;
+export const HAUTEUR = 1920;
+
+export const PAUSE_AVANT_VOIX = 0.25;
+export const PAUSE_APRES_LECTURE = 0.35;
+export const INTERVALLE_CHOIX = 0.4;
+export const DELAI_APRES_CHOIX = 0.3;
+export const REVELATION_MIN = 3.5;
+
+const f = (secondes: number) => Math.round(secondes * FPS);
+
+export interface MinutageQuestion {
+  debut: number;
+  duree: number;
+  debutVoix: number;
+  debutChoix: number[];
+  debutChrono: number;
+  debutRevelation: number;
+  debutVoixReponse: number;
+}
+
+export interface Minutage {
+  intro: { debut: number; duree: number };
+  questions: MinutageQuestion[];
+  outro: { debut: number; duree: number };
+  total: number;
+}
+
+export function calculerMinutage(d: DonneesVideo): Minutage {
+  const dureeIntro = f(Math.max(3, d.audioIntro.duree + 0.8));
+  let curseur = dureeIntro;
+
+  const questions = d.questions.map((q) => {
+    const lecture = PAUSE_AVANT_VOIX + q.audioLecture.duree + PAUSE_APRES_LECTURE;
+    const debutChoix = q.choix.map((_, i) => f(lecture + i * INTERVALLE_CHOIX));
+    const debutChrono = f(lecture + (q.choix.length - 1) * INTERVALLE_CHOIX + INTERVALLE_CHOIX + DELAI_APRES_CHOIX);
+    const debutRevelation = debutChrono + f(d.dureeChrono);
+    const duree = debutRevelation + f(Math.max(q.audioReponse.duree + 1.2, REVELATION_MIN));
+    const m: MinutageQuestion = {
+      debut: curseur,
+      duree,
+      debutVoix: f(PAUSE_AVANT_VOIX),
+      debutChoix,
+      debutChrono,
+      debutRevelation,
+      debutVoixReponse: debutRevelation + f(0.15),
+    };
+    curseur += duree;
+    return m;
+  });
+
+  const dureeOutro = f(Math.max(4, d.audioOutro.duree + 1));
+  return { intro: { debut: 0, duree: dureeIntro }, questions, outro: { debut: curseur, duree: dureeOutro }, total: curseur + dureeOutro };
+}
+
+// Nombre de dernières secondes « critiques » (tic aigu, tremblement, mascotte stressée) : 3 sur un chrono long, 2 sur un chrono de 3 s.
+export const secondesCritiques = (dureeChrono: number) => (dureeChrono <= 3 ? 2 : 3);
+
+// 0 au début du chrono, 1 à la fin : sert à passer du vert à l'orange puis au rouge.
+export const progressionChrono = (secondeEcoulee: number, dureeChrono: number) =>
+  dureeChrono <= 1 ? 1 : Math.min(1, Math.max(0, secondeEcoulee / (dureeChrono - 1)));

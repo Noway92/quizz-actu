@@ -1,0 +1,47 @@
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { reglages } from "../../config/reglages.js";
+import { dossierDuJour } from "../collecte/articles.js";
+import type { DonneesVideo } from "../../video/types.js";
+import type { PlanAudio } from "../voix/audio-quiz.js";
+
+export const DOSSIER_PUBLIC = "video/public";
+
+export async function preparerVideo(dossier = dossierDuJour()): Promise<DonneesVideo> {
+  const quiz = JSON.parse(await readFile(join(dossier, "quiz.json"), "utf8"));
+  const plan: PlanAudio = JSON.parse(await readFile(join(dossier, "audio", "plan.json"), "utf8"));
+
+  await rm(DOSSIER_PUBLIC, { recursive: true, force: true });
+  await mkdir(DOSSIER_PUBLIC, { recursive: true });
+  await cp("assets/sons", join(DOSSIER_PUBLIC, "sons"), { recursive: true, filter: (s) => !s.includes("fin-candidats") && !s.endsWith(".md") });
+  await cp("assets/polices", join(DOSSIER_PUBLIC, "polices"), { recursive: true });
+  await cp("assets/musique", join(DOSSIER_PUBLIC, "musique"), { recursive: true });
+  await cp(join(dossier, "audio"), join(DOSSIER_PUBLIC, "audio"), { recursive: true, filter: (s) => !s.endsWith("plan.json") });
+
+  const audio = (a: { fichier: string; duree: number }) => ({ fichier: `audio/${a.fichier}`, duree: a.duree });
+  const donnees: DonneesVideo = {
+    date: quiz.date,
+    couleurs: { ...reglages.couleurs },
+    dureeChrono: reglages.dureeChronoSecondes,
+    musique: reglages.video.musique.activee ? { fichier: reglages.video.musique.fichier, volume: reglages.video.musique.volume } : null,
+    audioIntro: audio(plan.intro),
+    audioOutro: audio(plan.outro),
+    questions: quiz.questions.map((q: Record<string, unknown>, i: number) => ({
+      question: q.question,
+      choix: q.choix,
+      bonneReponse: q.bonneReponse,
+      explication: q.explication,
+      categorie: q.categorie,
+      difficulte: q.difficulte,
+      audioLecture: audio(plan.questions[i].lecture),
+      audioReponse: audio(plan.questions[i].reponse),
+    })) as DonneesVideo["questions"],
+  };
+  await writeFile(join(DOSSIER_PUBLIC, "donnees.json"), JSON.stringify(donnees, null, 2));
+  return donnees;
+}
+
+if (process.argv[1]?.endsWith("preparer.ts")) {
+  const d = await preparerVideo();
+  console.log(`Préparé : ${d.questions.length} questions dans ${DOSSIER_PUBLIC}/`);
+}
