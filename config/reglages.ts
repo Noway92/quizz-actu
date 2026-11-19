@@ -31,6 +31,10 @@ export const reglages = {
     musique: { activee: false, fichier: "musique/spektrem-shine.mp3", volume: 0.1 },
     debitVideo: "1500k",
   },
+  images: {
+    // Dernier mot-clé Pexels essayé quand ni le sujet ni son mot général n'ont donné de photo.
+    motCleCategorie: { france: "france", monde: "world", sport: "sport", tech: "technology", culture: "culture", insolite: "curiosity", economie: "finance" } as Record<string, string>,
+  },
   couleurs: {
     france: "#2563eb",
     monde: "#f97316",

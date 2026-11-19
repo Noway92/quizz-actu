@@ -256,7 +256,8 @@ en petit sur un téléphone. Le nom est à trouver (ex. « Flash », « Scoop »
 Pigeon voyageur reporter rond, gris-bleu, avec sacoche rouge « PRESSE » en bandoulière et journal roulé. Concept généré avec ChatGPT
 (planche de 5 idées, puis le pigeon seul dans `idée/`). Première version SVG : `assets/mascotte/pigeon.svg` (pose « montre du doigt »,
 groupes nommés : `aile-gauche`, `corps`, `tete`, `bec-haut`, `bec-bas`, `oeil-*`, `bras-avant`, `aile-droite`, `sacoche`, `journal`, `pattes`,
-et points d'accroche `accroche-*`). Reste à faire : séparer les calques pour les 8 poses, bouche pilotée par le volume, composant Remotion.
+et points d'accroche `accroche-*`). Variante « casquette » (pose « réfléchit », casquette PRESSE, sacoche à poignée, venue de Dreamina) :
+`assets/mascotte/pigeon-casquette.svg`, mêmes noms de groupes (+ `casquette`). Choix entre les deux variantes à faire. Reste à faire : séparer les calques pour les 8 poses, bouche pilotée par le volume, composant Remotion.
 
 ### Fabrication
 Dessin en **SVG découpé en calques** (corps, yeux, paupières, bouche, bras gauche, bras droit, accessoire). Remotion peut alors
@@ -511,7 +512,7 @@ Variables d'environnement (noms seulement) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 
 ### Étapes 5 à 9
 - [ ] 5. Mascotte : [x] concept « Pigeon » choisi, [x] 1ʳᵉ version SVG (`assets/mascotte/pigeon.svg`), [ ] calques et 8 poses, [ ] bouche/volume, [ ] tenues
-- [ ] 6. Fonds (Wikimedia, Pexels, fonds par catégorie)
+- [ ] 6. Images de la carte (code fait le 2026-11-20, à tester avec une clé Mistral valide). **Cascade décidée** : 1. Wikipédia/Wikimedia (licences libres, jamais la réponse) ; 2. Pexels « élargi » (mot-clé précis, puis mot général, puis mot de la catégorie dans `reglages.images`) ; 3. **mascotte dans une pose liée à la catégorie** sur la couleur de la catégorie (pas de « ? »). `npm run images` écrit `sorties/AAAA-MM-JJ/images/` et `images.json` (crédits pour la légende). Poses : provisoirement `pigeon.svg` / `pigeon-casquette.svg` (`video/composants/MascotteDeCategorie.tsx`), vraies poses à l'étape 5. Reste : clé Pexels, test réel, crédits dans la légende (étape 7)
 - [ ] 7. Automatisation (`npm run quotidien`, GitHub Actions, Supabase Storage, Discord ; dépôt GitHub, bot et salon Discord)
 - [ ] 8. Site web du quiz du jour (Next.js, Vercel)
 - [ ] 9. Publication TikTok et extensions

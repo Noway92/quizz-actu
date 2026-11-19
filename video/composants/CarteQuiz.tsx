@@ -1,6 +1,7 @@
 import { Img, interpolate, random, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { LARGEUR_UTILE, MARGE_GAUCHE, NOMS_CATEGORIES, POLICE } from "../theme";
 import { styleCarte } from "../styles-carte";
+import { MascotteDeCategorie } from "./MascotteDeCategorie";
 
 const LETTRES = ["A", "B", "C", "D"];
 const HAUT_CARTE = 150;
@@ -96,7 +97,7 @@ export const CarteQuiz = ({ numero, total, categorie, texte, choix, debutChoix, 
             {image ? (
               <Img src={staticFile(image)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
             ) : (
-              <span style={{ fontSize: 270, fontWeight: 900, color: s.point, lineHeight: 1 }}>?</span>
+              <MascotteDeCategorie categorie={categorie} />
             )}
           </div>
 
