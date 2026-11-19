@@ -4,8 +4,8 @@ Objectif : chaque jour, sans intervention, produire une vidéo TikTok verticale 
 l'actualité des dernières 24 h. Elle est lue par ma voix clonée, avec une mascotte animée, un fond lié
 à chaque question et un chrono visuel et sonore.
 
-Dernière mise à jour : 2026-11-18. Étapes 0, 1 et 2 faites (sauf validations facultatives), étape 3 faite sauf validation de la vidéo,
-étape 4 faite côté code. Prochaine étape selon l'utilisateur : valider la voix et la vidéo (§ 0), puis **étape 5** (mascotte) ou **6** (fonds). Suivi détaillé : § 12 bis.
+Dernière mise à jour : 2026-11-20. Étapes 0, 1 et 2 faites (sauf validations facultatives), étape 3 faite (charte « papier coloré » validée),
+étape 4 faite côté code, étape 6 codée (reste à tester : clé Mistral valide et clé Pexels). Prochaine étape : tester l'étape 6, puis **étape 5** (mascotte, poses) ou voix à valider (§ 0). Suivi détaillé : § 12 bis.
 
 ---
 
@@ -14,9 +14,9 @@ Dernière mise à jour : 2026-11-18. Étapes 0, 1 et 2 faites (sauf validations 
 - Lire ce plan (surtout ce § 0 et le suivi § 12 bis), puis `AGENTS.md`. Le plan est la référence : le tenir à jour à chaque décision.
   Résultats des essais, coûts et défauts connus : `docs/faisabilite.md`. Ne jamais afficher la valeur des clés du `.env`.
 
-### État au 2026-11-18
+### État au 2026-11-20
 
-**Fait et fonctionnel** (tout est en TypeScript, `npm test` = 67 tests OK, `npm run typecheck` OK, aucun commit encore : tout est non suivi par git) :
+**Fait et fonctionnel** (tout est en TypeScript, `npm test` = 74 tests OK, `npm run typecheck` OK, 3 commits sur `main`, rien de poussé sur GitHub) :
 - Collecte RSS → `sorties/AAAA-MM-JJ/articles.json` + table Supabase `articles` : `npm run collecter`.
 - Regroupement en sujets (Small 4, ≈ 0,005 $/jour) : `npm run regrouper`.
 - Génération du quiz (Large 4, effort « medium », ≈ 0,12 à 0,18 $/jour, 200 à 450 s) : `npx tsx --env-file=.env src/quiz/generer.ts [--forcer] [--sans-base]`
@@ -26,7 +26,11 @@ Dernière mise à jour : 2026-11-18. Étapes 0, 1 et 2 faites (sauf validations 
   assemblage ffmpeg). Les clips déjà valides sont réutilisés (cache dans `sorties/AAAA-MM-JJ/tts/`).
 - Vidéo : `npm run preparer-video` puis `npx tsx src/video/rendre.ts` (ou `... rendre.ts still N` pour une image). Chrono **3 s**, **musique coupée**
   (`reglages.video.musique.activee`), débit 1500k (≈ 33 Mo pour 2 min 46 ; limite Supabase 50 Mo), rendu ≈ 7 à 10 min sur le PC.
-- Mascotte : **provisoire** (rond jaune animé). Fond : **provisoire** (dégradé par catégorie ; les vraies images sont à l''étape 6).
+- Style de la vidéo : **« papier coloré »** (fond crème, carte blanche à bordure noire, ombre dure, carte jaune derrière, couleur de catégorie en accent, inclinaisons aléatoires, glissement entre les questions ; ideo/styles-carte.ts). Le néon violet a été refusé (« fait IA »).
+- Mascotte en bas à gauche : **provisoire** (rond jaune animé ; le pigeon est en cours de dessin, étape 5). 
+px tsx src/video/rendre.ts muet produit ideo-muette.mp4 sans aucun son.
+- Images de la carte (étape 6) : 
+pm run images → Wikimedia, sinon Pexels élargi, sinon mascotte de la catégorie (jamais de « ? »). preparer-video lit images.json. **Jamais testé en réel** : la clé Mistral a été refusée (HTTP 401) le 2026-11-20 sans changement du .env (à régénérer par l''utilisateur) et il n''y a pas de clé Pexels.
 - Sons : `tic`, `tic-aigu`, `ding` (CC0) ; fin de chrono = `fin.wav` provisoire (« popup »), 8 candidats dans `assets/sons/fin-candidats/`.
 
 **Interrompu le 2026-11-18** : l''utilisateur a arrêté la régénération audio + rendu. Le `video.mp4` présent dans `sorties/2026-11-17/` est l''ancien rendu
@@ -225,18 +229,26 @@ TikTok : une voix clonée est un contenu généré par IA. Il faut activer l'ét
 
 ---
 
-## 6. Fond de chaque question : idées
+## 6. Image de chaque question
 
-L'image change à chaque question. Elle s'affiche **nette dans une carte** en haut de l'écran, et **floutée et assombrie en plein écran** derrière,
-avec un lent zoom (effet Ken Burns) pour qu'il y ait toujours du mouvement.
+L'image s'affiche **nette dans la zone d'image de la carte** (style « papier coloré », § 12 bis). Il n'y a plus de fond plein écran flouté
+ni de « ? » : il y a toujours une image.
 
-Cascade proposée (on passe à la suivante si rien de bon n'est trouvé) :
-1. **Wikipedia / Wikimedia Commons** : le LLM donne l'entité principale (personne, pays, club, monument). On récupère l'image
-   principale de sa page Wikipédia. Licences libres ; le crédit est ajouté en description. Le plus pertinent pour l'actu.
-2. **Pexels ou Unsplash** (API gratuite) : pour les sujets génériques (inflation, météo, santé), avec un mot-clé en anglais fourni par le LLM.
-3. **Fond animé par catégorie** dessiné dans Remotion (couleurs et motifs : Politique bleu, Sport vert, Monde orange, Tech violet,
-   Culture rose, Insolite jaune). Fonctionne toujours, aucun droit à gérer.
+**Cascade décidée le 2026-11-20** (`src/visuels/`, `npm run images`) :
+1. **Wikipédia / Wikimedia Commons** : un appel Small 4 donne, pour chaque question, le sujet à illustrer (titre de page Wikipédia, présent dans
+   l'énoncé), un mot-clé anglais précis et un mot général. On prend l'image principale de la page (fr puis en) si la licence est libre
+   (domaine public, CC0, CC BY, CC BY-SA ; jamais NC ni ND) et si le titre de la page correspond au sujet. Pas de SVG.
+2. **Pexels « élargi »** (clé gratuite `PEXELS_CLE_API`) : mot-clé précis, puis mot général, puis mot de la catégorie
+   (`reglages.images.motCleCategorie`).
+3. **Mascotte dans une pose liée à la catégorie**, sur la couleur de la catégorie (`video/composants/MascotteDeCategorie.tsx`).
+   Provisoire : `pigeon.svg` (défaut) et `pigeon-casquette.svg` (culture, insolite), vraies poses à l'étape 5.
 
+**Garde-fou central : l'image ne doit jamais donner la réponse.** Le sujet et les mots-clés ne peuvent être ni la bonne réponse ni aucun des 4 choix
+(consigne au modèle, puis `revelerReponse` dans `src/visuels/regles.ts`, testé). Pas de personnalité politique.
+
+Sorties : `sorties/AAAA-MM-JJ/images/qN.jpg` et `images.json` (source, auteur, licence, crédit prêt à coller). Les **crédits vont dans la légende**
+(étape 7), pas dans la vidéo. Essai à la main : image libre trouvée pour Arthur Fils, Drone, Jensen Huang, Londres ; rien pour James Bond,
+National Security Agency, Anthropic (logos ou images non libres), d'où la cascade.
 Autres pistes :
 - **Carte animée** pour les questions géographiques : un fond de carte SVG du monde (Natural Earth, domaine public) qui zoome sur le pays.
 - **Photo de l'article (`og:image`)** : la plus pertinente, mais ce sont des photos d'agence (AFP, Reuters) protégées. **Déconseillé.**
@@ -364,7 +376,7 @@ Un site où l'on retrouve chaque jour les 10 questions de la vidéo et où l'on 
 ### Règles
 - Le quiz apparaît sur le site **à l'heure de publication de la vidéo**, pas avant : le pipeline enregistre l'heure de mise en ligne
   (`questions.publie_le`), et le site n'affiche que les quiz déjà publiés.
-- Crédits des images (Wikimedia, Pexels) affichés sous chaque image. Sources de chaque question en lien.
+- Crédits des images (Wikimedia, Pexels) affichés sous chaque image, et dans la légende TikTok. Sources de chaque question en lien.
 - Mêmes garde-fous que la vidéo : le site n'affiche que les questions validées par le pipeline.
 
 ### Technique (conventions de `Site-internet/AGENTS.md`)
@@ -409,7 +421,7 @@ Quiz-Actu/
                           noms des modèles lus dans config/reglages.ts
     collecte/             rss.ts, articles.ts
     quiz/                 regroupement.ts, selection.ts, generation.ts, verification.ts, schema.ts (zod), filtres.ts
-    visuels/              wikimedia.ts, pexels.ts
+    visuels/              sources.ts (Wikimedia, Pexels), regles.ts (licences, anti-réponse), images-quiz.ts
     voix/                 texte-oral.ts, voxtral.ts (synthèse + contrôle par transcription), durees.ts
     publication/          discord.ts (bot, API REST), stockage.ts (dépôt, lien signé, purge à 7 jours), legende.ts
     quotidien.ts          orchestrateur (reprise sur erreur)
@@ -455,7 +467,7 @@ Variables d'environnement (noms seulement) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 | **3. Vidéo V1** | Remotion : questions, choix, chrono (image + son), révélation, barre de progression. Voix provisoire (voix Voxtral prédéfinie), mascotte provisoire | Une vidéo complète regardable |
 | **4. Voix** | Enregistrement des phrases fixes et de la référence, voix clonée Voxtral, contrôle par transcription, synchronisation sur les durées réelles | La vidéo parle avec ma voix |
 | **5. Mascotte** | Concept, SVG en calques, 8 poses, synchro bouche/volume | La mascotte réagit à chaque phase |
-| **6. Fonds** | Wikimedia, Pexels, fonds par catégorie, carte | Une image pertinente pour au moins 8 questions sur 10 |
+| **6. Images** | Wikimedia, Pexels élargi, mascotte de catégorie | Une image pertinente pour au moins 8 questions sur 10 |
 | **7. Automatisation** | `npm run quotidien`, reprise sur erreur, journaux, workflow GitHub Actions (cron chaque nuit), vidéo dans Supabase Storage, message et alertes Discord | 7 jours de suite sans intervention, PC éteint |
 | **8. Site web** | Quiz du jour jouable, partage du score, archives, série de jours ; déploiement Vercel | Le quiz du jour est jouable sur le site à l'heure de la vidéo |
 | **9. Publication + extensions** | Brouillon TikTok par API, YouTube Shorts, Reels, statistiques | Selon les résultats |
