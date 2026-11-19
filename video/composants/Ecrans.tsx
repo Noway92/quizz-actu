@@ -1,6 +1,7 @@
 import { Audio, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { BLANC, contourTexte, MARGE_GAUCHE, LARGEUR_UTILE, POLICE } from "../theme";
-import { Fond } from "./Fond";
+import { MARGE_GAUCHE, LARGEUR_UTILE, POLICE } from "../theme";
+import { FondCarte } from "./Fond";
+import { ENCRE } from "../styles-carte";
 import { Mascotte } from "./Mascotte";
 import type { Audio as AudioDonnee } from "../types";
 
@@ -19,8 +20,7 @@ const Titre = ({ ligne1, ligne2, ligne3 }: { ligne1: string; ligne2: string; lig
     opacity: pop(decalage),
     fontSize: taille,
     fontWeight: poids,
-    color: BLANC,
-    textShadow: contourTexte,
+    color: ENCRE,
     lineHeight: 1.05,
   });
   return (
@@ -34,7 +34,7 @@ const Titre = ({ ligne1, ligne2, ligne3 }: { ligne1: string; ligne2: string; lig
 
 export const Intro = ({ date, couleur, audio }: { date: string; couleur: string; audio: AudioDonnee }) => (
   <>
-    <Fond couleur={couleur} />
+    <FondCarte />
     <Titre ligne1="QUIZ ACTU" ligne2={dateLongue(date)} ligne3="10 questions. Tu fais combien ?" />
     <Mascotte x={MARGE_GAUCHE + 280} y={1000} taille={320} etat="content" />
     <Sequence from={4} layout="none">
@@ -45,7 +45,7 @@ export const Intro = ({ date, couleur, audio }: { date: string; couleur: string;
 
 export const Outro = ({ couleur, audio }: { couleur: string; audio: AudioDonnee }) => (
   <>
-    <Fond couleur={couleur} />
+    <FondCarte />
     <Titre ligne1="TON SCORE ?" ligne2="Dis-le en commentaire" ligne3="Rendez-vous demain !" />
     <Mascotte x={MARGE_GAUCHE + 280} y={1000} taille={320} etat="content" />
     <Sequence from={4} layout="none">

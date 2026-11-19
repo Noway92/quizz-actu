@@ -3,10 +3,9 @@ import { MARGE_GAUCHE, LARGEUR_UTILE } from "../theme";
 import { BarreProgression } from "./BarreProgression";
 import { Chrono } from "./Chrono";
 import { BulleExplication } from "./BulleExplication";
-import { CarteQuestion, EnTete } from "./CarteQuestion";
-import { Choix } from "./Choix";
+import { CarteQuiz } from "./CarteQuiz";
 import { Mascotte, type EtatMascotte } from "./Mascotte";
-import { Fond } from "./Fond";
+import { FondCarte } from "./Fond";
 import { FPS, secondesCritiques, type MinutageQuestion } from "../minutage";
 import type { QuestionVideo } from "../types";
 import { useCurrentFrame } from "remotion";
@@ -25,11 +24,9 @@ export const Question = ({ q, m, index, couleur, dureeChrono }: { q: QuestionVid
 
   return (
     <>
-      <Fond couleur={couleur} />
+      <FondCarte />
       <BarreProgression index={index} avancement={frame / durationInFrames} />
-      <EnTete numero={index + 1} total={10} categorie={q.categorie} couleur={couleur} />
-      <CarteQuestion texte={q.question} />
-      <Choix choix={q.choix} debut={m.debutChoix} bonne={q.bonneReponse} revele={revele} debutRevelation={m.debutRevelation} couleur={couleur} />
+      <CarteQuiz numero={index + 1} total={10} categorie={q.categorie} texte={q.question} choix={q.choix} debutChoix={m.debutChoix} bonne={q.bonneReponse} revele={revele} debutRevelation={m.debutRevelation} duree={durationInFrames} image={q.image} couleur={couleur} />
       <Mascotte x={MARGE_GAUCHE + 20} y={1350} etat={etat} />
       {enChrono ? (
         <Sequence from={m.debutChrono} durationInFrames={f(dureeChrono)} layout="none">

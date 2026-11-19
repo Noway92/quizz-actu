@@ -8,6 +8,7 @@ import type { DonneesVideo } from "../../video/types.js";
 import { DOSSIER_PUBLIC } from "./preparer.js";
 
 // Usage : tsx src/video/rendre.ts            -> video.mp4 complète
+//         tsx src/video/rendre.ts muet       -> video-muette.mp4 sans aucun son (pour juger le visuel)
 //         tsx src/video/rendre.ts still 450  -> image PNG de l'image 450 (pour valider la charte)
 const [mode, imageDemandee] = process.argv.slice(2);
 
@@ -23,7 +24,8 @@ if (mode === "still") {
   await renderStill({ composition, serveUrl, output: sortie, frame: image, inputProps: donnees });
   console.log(`Image ${image} écrite : ${sortie}`);
 } else {
-  const sortie = join(dossier, "video.mp4");
+  const muet = mode === "muet";
+  const sortie = join(dossier, muet ? "video-muette.mp4" : "video.mp4");
   const debut = Date.now();
   let dernier = -1;
   await renderMedia({
@@ -34,6 +36,7 @@ if (mode === "still") {
     inputProps: donnees,
     videoBitrate: reglages.video.debitVideo,
     audioBitrate: "128k",
+    muted: muet,
     onProgress: ({ progress }) => {
       const palier = Math.floor(progress * 10);
       if (palier !== dernier) {

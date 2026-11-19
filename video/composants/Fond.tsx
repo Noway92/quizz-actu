@@ -1,5 +1,8 @@
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { NOIR } from "../theme";
+import { FOND_PAPIER } from "../styles-carte";
+
+export const FondCarte = () => <AbsoluteFill style={{ background: FOND_PAPIER }} />;
 
 export const Fond = ({ couleur }: { couleur: string }) => {
   const frame = useCurrentFrame();

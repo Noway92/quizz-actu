@@ -252,6 +252,12 @@ Un petit personnage rond et simple, dans un style animé « flat » avec contour
 avec de grands yeux, des petits bras et une carte « PRESSE » glissée dans un chapeau. Deux à trois couleurs vives, lisibles
 en petit sur un téléphone. Le nom est à trouver (ex. « Flash », « Scoop », « Toto l'Info »).
 
+### Concept retenu (2026-11-19) : « Pigeon »
+Pigeon voyageur reporter rond, gris-bleu, avec sacoche rouge « PRESSE » en bandoulière et journal roulé. Concept généré avec ChatGPT
+(planche de 5 idées, puis le pigeon seul dans `idée/`). Première version SVG : `assets/mascotte/pigeon.svg` (pose « montre du doigt »,
+groupes nommés : `aile-gauche`, `corps`, `tete`, `bec-haut`, `bec-bas`, `oeil-*`, `bras-avant`, `aile-droite`, `sacoche`, `journal`, `pattes`,
+et points d'accroche `accroche-*`). Reste à faire : séparer les calques pour les 8 poses, bouche pilotée par le volume, composant Remotion.
+
 ### Fabrication
 Dessin en **SVG découpé en calques** (corps, yeux, paupières, bouche, bras gauche, bras droit, accessoire). Remotion peut alors
 animer chaque partie : clignements, respiration, rebond, bouche qui suit le volume de la voix. Un concept peut être produit
@@ -493,7 +499,7 @@ Variables d'environnement (noms seulement) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 - [x] Sons du chrono : `tic`, `tic-aigu`, `ding` (CC0)
 - [ ] Son de fin de chrono (8 candidats dans `assets/sons/fin-candidats/`, choix à faire)
 - [x] Composition Remotion (`video/`) : intro, 10 questions (carte, choix A-D un par un, chrono en anneau vert/orange/rouge avec tics, révélation en vert + bulle d'explication), barre de progression, outro, musique NCS à 10 %, mascotte provisoire (rond animé). Minutage calculé à partir des durées audio (`video/minutage.ts`, testé). Commandes : `npm run audio` (voix du jour), `npm run preparer-video`, `npx tsx src/video/rendre.ts [still N]`
-- [ ] Charte visuelle à valider par l'utilisateur (aperçus `sorties/AAAA-MM-JJ/apercu-*.png`)
+- [x] Charte visuelle : **« papier coloré »** validée le 2026-11-19 (fond crème, carte blanche à bordure noire et ombre dure, carte jaune derrière, zone d'image + « ? » en repli, couleur de catégorie en accent, inclinaisons aléatoires modérées, glissement entre les questions). Le néon violet faisait « IA » et a été abandonné. Réglages dans `video/styles-carte.ts`.
 - [ ] Première vidéo complète validée (rendu lancé le 2026-11-17)
 
 ### Étape 4. Voix
@@ -504,7 +510,7 @@ Variables d'environnement (noms seulement) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 - [x] Synchronisation sur les durées réelles (assemblage ffmpeg, silences rognés, volume égalisé, durée mesurée, minutage recalculé)
 
 ### Étapes 5 à 9
-- [ ] 5. Mascotte (concept, SVG en calques, 8 poses, tenues)
+- [ ] 5. Mascotte : [x] concept « Pigeon » choisi, [x] 1ʳᵉ version SVG (`assets/mascotte/pigeon.svg`), [ ] calques et 8 poses, [ ] bouche/volume, [ ] tenues
 - [ ] 6. Fonds (Wikimedia, Pexels, fonds par catégorie)
 - [ ] 7. Automatisation (`npm run quotidien`, GitHub Actions, Supabase Storage, Discord ; dépôt GitHub, bot et salon Discord)
 - [ ] 8. Site web du quiz du jour (Next.js, Vercel)

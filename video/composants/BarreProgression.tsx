@@ -8,8 +8,8 @@ export const BarreProgression = ({ index, avancement, total = 10 }: { index: num
       {Array.from({ length: total }, (_, i) => {
         const rempli = i < index ? 1 : i === index ? Math.min(1, Math.max(0, avancement)) : 0;
         return (
-          <div key={i} style={{ width: largeur, height: 14, borderRadius: 7, background: "rgba(255,255,255,0.28)", overflow: "hidden" }}>
-            <div style={{ width: `${rempli * 100}%`, height: "100%", background: "#fff", borderRadius: 7 }} />
+          <div key={i} style={{ width: largeur, height: 14, borderRadius: 7, background: "rgba(20,20,20,0.15)", overflow: "hidden" }}>
+            <div style={{ width: `${rempli * 100}%`, height: "100%", background: "#141414", borderRadius: 7 }} />
           </div>
         );
       })}

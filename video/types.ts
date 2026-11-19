@@ -10,6 +10,7 @@ export type QuestionVideo = {
   explication: string;
   categorie: string;
   difficulte: number;
+  image?: string;
   audioLecture: Audio;
   audioReponse: Audio;
 }
