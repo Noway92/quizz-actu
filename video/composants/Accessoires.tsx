@@ -9,6 +9,7 @@ export const POINTS: Record<Accroche, [number, number]> = {
   mainGauche: [300, 800],
   mainDroite: [1150, 410],
   dos: [900, 760],
+  sol: [600, 1030],
 };
 
 export const DESSINS: Record<Accessoire, ReactNode> = {
@@ -88,29 +89,82 @@ export const DESSINS: Record<Accessoire, ReactNode> = {
       <circle r="18" fill="#E8374B" />
     </g>
   ),
+  casquette: (
+    <g>
+      <path d="M-210 55 C-200 -95 160 -115 215 35 Z" fill="#F4492B" />
+      <path d="M-215 45 C-60 20 120 18 310 52 C275 86 150 92 -215 62 Z" fill="#C8321C" />
+      <rect x="-85" y="-32" width="170" height="58" rx="8" fill="#FFFFFF" />
+      <text x="0" y="12" textAnchor="middle" fontFamily="'Arial Black','Roboto',Impact,sans-serif" fontWeight={900} fontSize={40} fill="#0E1A3D" stroke="none" textLength={140} lengthAdjust="spacingAndGlyphs">PRESSE</text>
+      <circle cx="5" cy="-98" r="18" fill="#FFC61A" />
+    </g>
+  ),
+  "casque-astronaute": (
+    <g>
+      {/* Antenne latérale */}
+      <path d="M-295 160 L-335 30" fill="none" stroke="#64748B" strokeWidth={14} />
+      <circle cx="-338" cy="20" r="22" fill="#FFC61A" />
+      {/* Coque blanche en anneau autour de la tête (centre 15, 225) : laisse le visage totalement visible */}
+      <path
+        d="M-285 235 C-285 45 -155 -85 15 -85 C185 -85 315 45 315 235 C315 315 280 380 225 425 L165 395 C215 358 248 298 248 232 C248 92 145 -18 15 -18 C-115 -18 -218 92 -218 232 C-218 298 -185 358 -135 395 L-195 425 C-250 380 -285 315 -285 235 Z"
+        fill="#FFFFFF"
+      />
+      {/* Bande rouge façon combinaison spatiale sur le dessus de la coque */}
+      <path d="M-45 -80 C-5 -88 35 -88 75 -80 L65 -20 C32 -25 -2 -25 -35 -20 Z" fill="#F4492B" />
+      {/* Écouteurs / joints latéraux */}
+      <rect x="-318" y="165" width="54" height="125" rx="24" fill="#CBD5E1" />
+      <circle cx="-291" cy="227" r="14" fill="#22D3EE" />
+      <rect x="294" y="165" width="54" height="125" rx="24" fill="#CBD5E1" />
+      {/* Grande visière transparente avec reflet brillant */}
+      <ellipse cx="15" cy="225" rx="245" ry="230" fill="#BAE6FD" fillOpacity={0.22} stroke="#475569" strokeWidth={12} />
+      <path d="M-155 115 C-115 42 -35 12 45 20" fill="none" stroke="#FFFFFF" strokeWidth={20} strokeOpacity={0.85} />
+      <circle cx="-178" cy="158" r="12" fill="#FFFFFF" stroke="none" fillOpacity={0.85} />
+      {/* Collier rigide de fermeture au niveau du cou */}
+      <path d="M-210 405 C-80 448 110 448 240 405 L228 455 C105 495 -75 495 -198 455 Z" fill="#E2E8F0" />
+      <path d="M-192 432 C-70 470 100 470 222 432" fill="none" stroke="#F4492B" strokeWidth={12} />
+    </g>
+  ),
+  // Globe au sol : le pigeon est debout dessus (centré sur POINTS.sol = [600, 1030], rayon 200).
   globe: (
-    <g transform="scale(1.5)">
-      <circle r="85" fill="#3B82F6" />
-      <path d="M-55 -45 C-20 -60 10 -30 -10 -5 C-30 15 -60 0 -55 -45 Z M20 10 C50 0 70 30 50 60 C30 75 10 50 20 10 Z" fill="#22C55E" strokeWidth={6} />
-      <ellipse rx="40" ry="85" fill="none" strokeWidth={6} />
+    <g>
+      <circle r="200" fill="#3B82F6" />
+      <path d="M-135 -95 C-70 -140 10 -125 25 -65 C40 -10 -15 35 -65 15 C-115 -5 -165 -50 -135 -95 Z" fill="#22C55E" strokeWidth={10} />
+      <path d="M55 -85 C115 -105 170 -50 155 25 C140 95 75 115 45 65 C15 15 15 -65 55 -85 Z" fill="#22C55E" strokeWidth={10} />
+      <path d="M-95 75 C-45 60 15 95 5 145 C-25 175 -95 160 -115 115 C-122 98 -112 80 -95 75 Z" fill="#22C55E" strokeWidth={10} />
+      {/* Ombre courbe en bas du globe */}
+      <path d="M-170 105 C-85 185 85 185 170 105 C135 170 65 200 0 200 C-65 200 -135 170 -170 105 Z" fill="#1D4ED8" fillOpacity={0.35} stroke="none" />
+      {/* Méridien et équateur légers */}
+      <ellipse rx="95" ry="200" fill="none" stroke="#1E3A8A" strokeOpacity={0.35} strokeWidth={8} />
+      <path d="M-198 0 C-90 42 90 42 198 0" fill="none" stroke="#1E3A8A" strokeOpacity={0.35} strokeWidth={8} />
+      {/* Reflet en haut à gauche */}
+      <path d="M-135 -115 C-105 -150 -55 -168 -10 -168" fill="none" stroke="#FFFFFF" strokeOpacity={0.65} strokeWidth={14} />
+      <circle r="200" fill="none" />
     </g>
   ),
   loupe: (
-    <g transform="scale(1.5)">
-      <path d="M45 45 L130 130" fill="none" stroke="#7A4E2D" strokeWidth={30} />
-      <circle r="72" fill="#D6F0FF" fillOpacity={0.85} strokeWidth={16} />
-      <path d="M-35 -30 C-20 -45 0 -50 15 -45" fill="none" stroke="#FFFFFF" strokeWidth={10} />
+    <g transform="rotate(-20)">
+      <path d="M-28 0 L105 0" fill="none" stroke="#7A4E2D" strokeWidth={34} />
+      <circle cx="200" cy="0" r="98" fill="#D6F0FF" fillOpacity={0.85} strokeWidth={18} />
+      <path d="M155 -48 C176 -66 205 -70 226 -62" fill="none" stroke="#FFFFFF" strokeWidth={12} />
     </g>
   ),
   coeur: (
-    <path transform="scale(1.6)" d="M0 60 C-90 0 -100 -60 -55 -80 C-25 -92 -5 -70 0 -50 C5 -70 25 -92 55 -80 C100 -60 90 0 0 60 Z" fill="#E8374B" />
+    <g transform="rotate(70)">
+      <path d="M0 0 C-118 -78 -132 -156 -72 -184 C-32 -200 -6 -170 0 -144 C6 -170 32 -200 72 -184 C132 -156 118 -78 0 0 Z" fill="#E8374B" />
+    </g>
   ),
   crayon: (
-    <g transform="rotate(-40) scale(1.4)">
-      <rect x="-30" y="-120" width="60" height="200" fill="#FFC61A" />
-      <path d="M-30 80 L0 140 L30 80 Z" fill="#F5D6A8" />
-      <path d="M-10 120 L0 140 L10 120 Z" fill="#0E1A3D" />
-      <rect x="-30" y="-150" width="60" height="34" rx="8" fill="#F9A8D4" />
+    <g transform="rotate(-20)">
+      <rect x="-110" y="-32" width="230" height="64" fill="#FFC61A" />
+      <path d="M120 -32 L195 0 L120 32 Z" fill="#F5D6A8" />
+      <path d="M168 -12 L195 0 L168 12 Z" fill="#0E1A3D" />
+      <rect x="-148" y="-32" width="42" height="64" rx="10" fill="#F9A8D4" />
+    </g>
+  ),
+  parapluie: (
+    <g transform="rotate(-20)">
+      <path d="M-26 32 C-58 32 -58 -12 -22 -12 L175 -12" fill="none" stroke="#7A4E2D" strokeWidth={22} />
+      <path d="M165 -195 C265 -140 265 116 165 171 C185 115 185 55 165 12 C185 -22 185 -62 165 -98 C185 -132 185 -165 165 -195 Z" fill="#3B82F6" />
+      <path d="M240 -12 L272 -12" fill="none" stroke="#FFC61A" strokeWidth={18} />
     </g>
   ),
 };

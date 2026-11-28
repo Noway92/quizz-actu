@@ -238,7 +238,7 @@ ni de « ? » : il y a toujours une image.
 1. **Wikipédia / Wikimedia Commons** : un appel Small 4 donne, pour chaque question, le sujet à illustrer (titre de page Wikipédia, présent dans
    l'énoncé), un mot-clé anglais précis et un mot général. On prend l'image principale de la page (fr puis en) si la licence est libre
    (domaine public, CC0, CC BY, CC BY-SA ; jamais NC ni ND) et si le titre de la page correspond au sujet. Pas de SVG.
-2. **Pixabay « élargi »** (clé gratuite `PIXABAY_CLE_API_KEY`, compte sur pixabay.com/api/docs ; remplace Pexels, qui ne délivre plus
+2. **Pixabay « élargi »** (clé gratuite `PIXABAY_API_KEY`, compte sur pixabay.com/api/docs ; remplace Pexels, qui ne délivre plus
    de clés depuis novembre 2026 ; licence Pixabay : usage commercial autorisé, crédit facultatif mais affiché quand même) : mot-clé précis, puis mot général, puis mot de la catégorie
    (`reglages.images.motCleCategorie`).
 3. **Mascotte dans une pose liée à la catégorie**, sur la couleur de la catégorie (`video/composants/MascotteDeCategorie.tsx`).
@@ -304,20 +304,9 @@ Choix automatique (`config/tenues.ts`), par ordre de priorité :
    jamais de couleurs de parti.
 3. Sinon, tenue de base.
 
-Fait (2026-11-27) : 15 accessoires. L'événement et la catégorie se combinent (l'événement d'abord), au plus 2 pièces et jamais deux au même
-point d'accroche. Pas d'accessoire « politique » : la catégorie n'existe pas (règle de contenu). Les accessoires apparaissent avec un « pop »
-au début de chaque question. Météo (ciré, parapluie) et événements à date variable (Coupe du monde…) : à ajouter dans `config/tenues.ts`.
-
-À faire :
-- **Choix des accessoires par Mistral selon la question** : en plus de l'accessoire de l'événement, Mistral choisit à la génération
-  du quiz 0 à 2 accessoires adaptés au contenu de chaque question (ex. une question sur l'espace → casque d'astronaute), uniquement
-  dans la liste fermée de `config/tenues.ts` (validée par le schéma `zod`, aucune valeur libre). Repli sur les accessoires de la
-  catégorie si la réponse est absente ou invalide. Mêmes garde-fous : priorité à l'événement, 2 pièces max, un seul par point d'accroche,
-  rien de politique, jamais les yeux ni la bouche cachés. Le choix est enregistré dans `sorties/AAAA-MM-JJ/` avec le quiz.
-- **Prise en main correcte des objets tenus** : chaque objet tenu en main doit être accroché par sa **poignée** (ex. la loupe tenue par le
-  manche, pas par le verre ; le crayon par le corps, pas par la mine). Chaque dessin définit son point de prise à l'origine (0, 0), et
-  l'objet est orienté pour prolonger l'aile, dans toutes les poses. À vérifier sur la planche « Tenues » déclinée dans les poses où l'aile bouge
-  (salut, content, réfléchit, renverse). Aujourd'hui la loupe et le globe sont centrés sur la main : à corriger.
+Fait (2026-11-28) : 18 accessoires (dont `casquette`, `parapluie` météo et `casque-astronaute`), événements à date variable (Euro 2028, JO 2028/2030). L'événement et la question/catégorie se combinent (l'événement d'abord), au plus 2 pièces et jamais deux au même point d'accroche. Pas d'accessoire « politique » : la catégorie n'existe pas (règle de contenu). Les accessoires apparaissent avec un « pop » au début de chaque question.
+- **Choix des accessoires par Mistral selon la question** : intégré dans `src/quiz/schema.ts` (liste fermée `LISTE_ACCESSOIRES` validée par `zod`) et `src/quiz/generation.ts`, propagé par `src/video/preparer.ts` vers `choisirTenue()` (`video/tenues.ts`) avec repli automatique sur la catégorie si vide/invalide.
+- **Prise en main des objets tenus** (`video/composants/Accessoires.tsx`) : `loupe`, `globe`, `crayon`, `coeur` et `parapluie` ont leur point de prise à `(0, 0)` et prolongent l'aile droite (`rotate(-20)`). Planche de contrôle dédiée : composition « PriseEnMain » (`video/PlanchePoses.tsx`) déclinée sur `salut`, `content`, `reflechit` et `renverse`.
 
 Garde-fous : au maximum 1 ou 2 accessoires à la fois, ne jamais cacher les yeux ni la bouche, rester dans le même style (contours,
 palette). Idée d'engagement pour plus tard : faire voter les abonnés pour la tenue de la semaine.
@@ -460,7 +449,7 @@ Quiz-Actu/
 ```
 
 Variables d'environnement (noms seulement) : `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `MISTRAL_API_KEY`, `MISTRAL_VOIX_ID`,
-`PIXABAY_CLE_API_KEY`, `DISCORD_BOT_TOKEN`, `DISCORD_SALON_ID`. En local dans `.env` ; sur GitHub Actions dans les secrets du dépôt.
+`PIXABAY_API_KEY`, `DISCORD_BOT_TOKEN`, `DISCORD_SALON_ID`. En local dans `.env` ; sur GitHub Actions dans les secrets du dépôt.
 
 ### Discord : reprendre le bot de `Other/Appel`
 - `Other/Appel/Lancer_appel.py` et `Présence.py` utilisent un bot Discord (`discord.py`) qui envoie un message dans un salon
@@ -540,7 +529,7 @@ Variables d'environnement (noms seulement) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 - [x] Synchronisation sur les durées réelles (assemblage ffmpeg, silences rognés, volume égalisé, durée mesurée, minutage recalculé)
 
 ### Étapes 5 à 9
-- [ ] 5. Mascotte : [x] concept « Pigeon » choisi, [x] 1ʳᵉ version SVG (`assets/mascotte/pigeon.svg`), [x] calques et 10 poses (`video/composants/Pigeon.tsx`), [x] bouche/volume (`src/video/volume.ts` : volume par image calculé par ffmpeg dans `preparer-video`, champ `volumes` des audios, lu par `ouvertureBec`), [x] tenues (`config/tenues.ts`, `video/tenues.ts`, dessins dans `video/composants/Accessoires.tsx`, planche « Tenues »)
+- [x] 5. Mascotte : [x] concept « Pigeon » choisi, [x] 1ʳᵉ version SVG (`assets/mascotte/pigeon.svg`), [x] calques et 10 poses (`video/composants/Pigeon.tsx`), [x] bouche/volume (`src/video/volume.ts` : volume par image calculé par ffmpeg dans `preparer-video`, champ `volumes` des audios, lu par `ouvertureBec`), [x] tenues (`config/tenues.ts`, `video/tenues.ts`, 18 dessins dans `video/composants/Accessoires.tsx`, prise en main corrigée + planche « PriseEnMain », choix par Mistral selon la question avec repli catégorie). Reste : validation visuelle des planches par l'utilisateur.
 - [x] 6. Images de la carte (code fait le 2026-11-20, à tester avec une clé Mistral valide). **Cascade décidée** : 1. Wikipédia/Wikimedia (licences libres, jamais la réponse) ; 2. Pixabay « élargi » (mot-clé précis, puis mot général, puis mot de la catégorie dans `reglages.images`) ; 3. **mascotte dans une pose liée à la catégorie** sur la couleur de la catégorie (pas de « ? »). `npm run images` écrit `sorties/AAAA-MM-JJ/images/` et `images.json` (crédits pour la légende). Poses : `video/composants/MascotteDeCategorie.tsx` choisit une pose et les accessoires de la catégorie (`Pigeon.tsx`). Testé en réel le 2026-11-27 sur le quiz du 2026-11-19 : 10/10 illustrées (5 Wikimedia, 5 Pixabay). Reste : crédits dans la légende (étape 7)
 - [ ] 7. Automatisation : **code fait le 2026-11-28** — `npm run quotidien` (`src/quotidien.ts`) enchaîne collecter → regrouper → generer → images → audio → preparer → rendre → publier, date fixée une fois en heure de Paris (`QUIZ_DATE`), reprise grâce à `sorties/AAAA-MM-JJ/etapes.json` (`--depuis=etape` pour forcer), alerte Discord en cas d'échec, arrêt si le quiz du jour est déjà envoyé. `npm run publier` (`src/publication/`) : images dans le bucket public `images` (URL + crédit dans `questions`), vidéo dans le bucket privé `videos` + lien signé 7 jours, `legende.txt` (accroche, sources, crédits, hashtags de `reglages.publication`), `questions.publie_le` = 08:00 Paris, statut « envoyee » réservé avant l'envoi (pas de doublon), 2 messages Discord (lien, puis légende à copier), purge des vidéos de plus de 7 jours. GitHub Actions : `.github/workflows/quotidien.yml` (05:00 UTC, relance manuelle = tout refaire ; lancement automatique seulement si la variable de dépôt `QUOTIDIEN_ACTIF` vaut `true`). Reste (utilisateur) : réactiver Supabase, appliquer `alter table questions add column credit_image` (accord), bot/salon Discord dans `.env` et secrets du dépôt, variable `ADRESSE_SITE`, premier test réel
 - [ ] 8. Site web du quiz du jour (Next.js 16, `site/`) : **code fait le 2026-11-27** — accueil (dernier quiz publié), `/quiz/AAAA-MM-JJ`, `/archives`, jeu dans le navigateur (chrono `reglages.site.dureeChronoSecondes` = 15 s car pas de voix, explication + lien source, score, partage façon Wordle, série et meilleur score en `localStorage`), lecture serveur seulement (`site/lib/donnees.ts`, `server-only`, clé `service_role`, jamais dans le navigateur), pages régénérées toutes les 5 min, `vercel.json` en `cdg1`. Développement sans base : `SITE_EXEMPLE=chemin/quiz.json npm run dev` (ou `SITE_APERCU_NON_PUBLIES=1` pour voir les quiz non publiés). Reste : remplir `questions.publie_le` et l'URL des images hébergées (étape 7) ; colonne `credit_image` à ajouter au schéma (accord requis) ; mascotte animée avec tenues (aujourd'hui `pigeon.svg` fixe) ; projet Vercel (dossier racine `site`, variables `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`), sous-domaine et déploiement (accord requis). Le projet Supabase `quizz-actu` est **en pause** (inactif) au 2026-11-27 : à réactiver depuis le tableau de bord.

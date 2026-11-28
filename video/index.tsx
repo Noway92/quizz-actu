@@ -1,6 +1,6 @@
 import { Composition, registerRoot } from "remotion";
 import { Quiz } from "./Quiz";
-import { PlanchePoses, PlancheTenues } from "./PlanchePoses";
+import { PlanchePoses, PlanchePriseEnMain, PlancheTenues } from "./PlanchePoses";
 import { calculerMinutage, FPS, HAUTEUR, LARGEUR } from "./minutage";
 import type { DonneesVideo } from "./types";
 
@@ -19,6 +19,7 @@ const Racine = () => (
   <>
   <Composition id="Poses" component={PlanchePoses} width={LARGEUR} height={HAUTEUR} fps={FPS} durationInFrames={FPS * 4} />
   <Composition id="Tenues" component={PlancheTenues} width={LARGEUR} height={HAUTEUR} fps={FPS} durationInFrames={FPS * 4} />
+  <Composition id="PriseEnMain" component={PlanchePriseEnMain} width={LARGEUR} height={HAUTEUR} fps={FPS} durationInFrames={FPS * 4} />
   <Composition
     id="Quiz"
     component={Quiz}

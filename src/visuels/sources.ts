@@ -75,7 +75,7 @@ interface ReponsePixabay {
 }
 
 export async function chercherSurPixabay(motsCle: string): Promise<ImageTrouvee | null> {
-  const cle = (process.env.PIXABAY_CLE_API_KEY ?? "").trim();
+  const cle = (process.env.PIXABAY_API_KEY ?? "").trim();
   if (!cle || !motsCle.trim()) return null;
   const p = new URLSearchParams({
     key: cle, q: motsCle.slice(0, 100), lang: "en", image_type: "photo", orientation: "horizontal",

@@ -21,7 +21,19 @@ describe("choisirTenue", () => {
   it("gère les périodes à cheval sur deux années et les dates uniques", () => {
     expect(evenementDuJour("2027-01-01")?.nom).toBe("Nouvel An");
     expect(evenementDuJour("2026-12-31")?.nom).toBe("Nouvel An");
+    expect(evenementDuJour("2028-06-20")?.nom).toBe("Euro 2028");
     expect(evenementDuJour("2028-07-20")?.nom).toBe("JO de Los Angeles");
     expect(evenementDuJour("2032-07-20")).toBeUndefined();
+  });
+
+  it("applique les accessoires choisis pour la question avec repli et garde-fous", () => {
+    expect(choisirTenue("2026-11-27", "tech", ["casque-astronaute", "loupe"])).toEqual(["casque-astronaute", "loupe"]);
+    // Deux pièces sur la tête : seule la première est gardée.
+    expect(choisirTenue("2026-11-27", "france", ["casque-astronaute", "beret"])).toEqual(["casque-astronaute"]);
+    // Priorité à l'événement sur les accessoires de la question.
+    expect(choisirTenue("2026-12-24", "tech", ["casque-astronaute", "parapluie"])).toEqual(["bonnet-noel", "parapluie"]);
+    // Repli sur la catégorie si vide ou invalide.
+    expect(choisirTenue("2026-11-27", "culture", [])).toEqual(["beret"]);
+    expect(choisirTenue("2026-11-27", "culture", ["inconnu"])).toEqual(["beret"]);
   });
 });

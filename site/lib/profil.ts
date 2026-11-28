@@ -67,6 +67,9 @@ export const REGLES_ACCESSOIRES: RegleAccessoire[] = [
   { id: "cocarde", nom: "Cocarde", condition: "Jouer pour le 14 juillet", evenement: "14 juillet" },
   { id: "chapeau-sorciere", nom: "Chapeau de sorcière", condition: "Jouer pendant Halloween", evenement: "Halloween" },
   { id: "bonnet-noel", nom: "Bonnet de Noël", condition: "Jouer pendant Noël", evenement: "Noël" },
+  { id: "casquette", nom: "Casquette PRESSE", condition: "3 bonnes réponses en France", categorie: "france", objectif: 3 },
+  { id: "parapluie", nom: "Parapluie météo", condition: "8 bonnes réponses en France", categorie: "france", objectif: 8 },
+  { id: "casque-astronaute", nom: "Casque d'astronaute", condition: "8 bonnes réponses en Tech", categorie: "tech", objectif: 8 },
 ];
 
 export const PROFIL_VIDE: ProfilJoueur = {

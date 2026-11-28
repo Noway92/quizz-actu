@@ -44,6 +44,7 @@ export async function preparerVideo(dossier = dossierDuJour()): Promise<DonneesV
       categorie: q.categorie,
       difficulte: q.difficulte,
       image: images[i]?.fichier,
+      accessoires: Array.isArray(q.accessoires) ? q.accessoires : undefined,
       audioLecture: audio(plan.questions[i].lecture),
       audioReponse: audio(plan.questions[i].reponse),
     })) as DonneesVideo["questions"],

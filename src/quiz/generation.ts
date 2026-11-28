@@ -1,9 +1,12 @@
 import { reglages } from "../../config/reglages.js";
+import { ACCROCHES, DESCRIPTIONS_ACCESSOIRES, LISTE_ACCESSOIRES } from "../../config/tenues.js";
 import { texteArticle } from "../collecte/texte-article.js";
 import { demanderJson } from "../lib/mistral.js";
 import { citationPresente, problemesQuestion } from "./filtres.js";
 import { questionSchema, verificationAcceptee, verificationSchema, type Question, type Verification } from "./schema.js";
 import type { Candidat } from "./selection.js";
+
+const LISTE_ACCESSOIRES_PROMPT = LISTE_ACCESSOIRES.map((a) => `- ${a} (${ACCROCHES[a]}) : ${DESCRIPTIONS_ACCESSOIRES[a]}`).join("\n");
 
 const REGLES = `Tu écris des questions de quiz d'actualité en français pour une vidéo TikTok grand public.
 
@@ -66,7 +69,8 @@ export async function genererQuestion(
           `Catégorie du sujet : ${contexte.candidat.categorie}.\n${CONSIGNES_DIFFICULTE[cible.difficulte]}\n` +
           `Type de question souhaité : « ${cible.type} » (si l'article ne s'y prête pas, choisis le type le plus proche).\n\n` +
           `Article(s) :\n${contexte.texte}\n\nÉcris UNE question. "citation" doit recopier mot pour mot une phrase de l'article qui prouve la bonne réponse. ` +
-          `"difficulte" vaut ${cible.difficulte}.`,
+          `"difficulte" vaut ${cible.difficulte}.\n` +
+          `Pour "accessoires" (0 à 2 éléments), choisis uniquement parmi cette liste fermée si cela colle au sujet (sinon []), jamais deux pièces sur le même point d'accroche, rien de politique :\n${LISTE_ACCESSOIRES_PROMPT}`,
         effortRaisonnement,
         temperature: 0.4,
       });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LISTE_ACCESSOIRES, MAX_ACCESSOIRES } from "../../config/tenues.js";
 
 export const categories = ["france", "monde", "sport", "tech", "culture", "insolite", "economie", "politique"] as const;
 
@@ -15,6 +16,7 @@ export const questionSchema = z.object({
   categorie: z.enum(categories),
   difficulte: z.number().int().min(1).max(3),
   motsCleImage: z.string().max(60),
+  accessoires: z.array(z.enum(LISTE_ACCESSOIRES)).max(MAX_ACCESSOIRES),
 });
 export type Question = z.infer<typeof questionSchema>;
 

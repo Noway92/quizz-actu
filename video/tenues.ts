@@ -8,11 +8,15 @@ const dansLaPeriode = (date: string, { debut, fin }: Evenement) => {
 
 export const evenementDuJour = (date: string) => EVENEMENTS.find((e) => dansLaPeriode(date, e));
 
-// Priorité : événement du calendrier, puis catégorie de la question ; jamais deux pièces au même point d'accroche.
-export const choisirTenue = (date: string | undefined, categorie?: string): Accessoire[] => {
+const estAccessoireValide = (valeur: string): valeur is Accessoire => Object.prototype.hasOwnProperty.call(ACCROCHES, valeur);
+
+// Priorité : événement du calendrier, puis accessoires choisis pour la question (ou catégorie en repli) ; jamais deux pièces au même point d'accroche.
+export const choisirTenue = (date: string | undefined, categorie?: string, accessoiresQuestion?: readonly string[]): Accessoire[] => {
+  const deLaQuestion = (accessoiresQuestion ?? []).filter(estAccessoireValide);
+  const deLaCategorie = (categorie && ACCESSOIRES_PAR_CATEGORIE[categorie as keyof typeof ACCESSOIRES_PAR_CATEGORIE]) || [];
   const candidats = [
     ...(date ? evenementDuJour(date)?.accessoires ?? [] : []),
-    ...((categorie && ACCESSOIRES_PAR_CATEGORIE[categorie as keyof typeof ACCESSOIRES_PAR_CATEGORIE]) || []),
+    ...(deLaQuestion.length ? deLaQuestion : deLaCategorie),
   ];
   const tenue: Accessoire[] = [];
   for (const a of candidats) {

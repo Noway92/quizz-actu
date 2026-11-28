@@ -133,15 +133,19 @@ describe("schéma de question", () => {
     categorie: "sport",
     difficulte: 2,
     motsCleImage: "rugby world cup",
+    accessoires: ["sifflet"],
   };
 
   it("accepte une question valide", () => {
     expect(questionSchema.safeParse(base).success).toBe(true);
+    expect(questionSchema.safeParse({ ...base, accessoires: [] }).success).toBe(true);
   });
 
-  it("refuse 3 choix, une réponse hors bornes et des caractères non latins", () => {
+  it("refuse 3 choix, une réponse hors bornes, des accessoires invalides et des caractères non latins", () => {
     expect(questionSchema.safeParse({ ...base, choix: ["a", "b", "c"] }).success).toBe(false);
     expect(questionSchema.safeParse({ ...base, bonneReponse: 4 }).success).toBe(false);
+    expect(questionSchema.safeParse({ ...base, accessoires: ["inexistant"] }).success).toBe(false);
+    expect(questionSchema.safeParse({ ...base, accessoires: ["sifflet", "bandeau", "loupe"] }).success).toBe(false);
     expect(questionSchema.safeParse({ ...base, explication: "Le ministre de l'Ense教学 a annoncé" }).success).toBe(false);
   });
 

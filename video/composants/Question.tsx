@@ -29,7 +29,7 @@ export const Question = ({ q, m, index, couleur, dureeChrono, date }: { q: Quest
       <FondCarte />
       <BarreProgression index={index} avancement={frame / durationInFrames} />
       <CarteQuiz numero={index + 1} total={10} categorie={q.categorie} texte={q.question} choix={q.choix} debutChoix={m.debutChoix} bonne={q.bonneReponse} revele={revele} debutRevelation={m.debutRevelation} duree={durationInFrames} image={q.image} couleur={couleur} />
-      <Mascotte x={MARGE_GAUCHE + 20} y={1350} etat={etat} ouverture={ouverture} tenue={choisirTenue(date, q.categorie)} />
+      <Mascotte x={MARGE_GAUCHE + 20} y={1350} etat={etat} ouverture={ouverture} tenue={choisirTenue(date, q.categorie, q.accessoires)} />
       {enChrono ? (
         <Sequence from={m.debutChrono} durationInFrames={f(dureeChrono)} layout="none">
           <Chrono duree={dureeChrono} />

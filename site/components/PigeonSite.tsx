@@ -77,6 +77,8 @@ export function PigeonSite({
   const idClip = useId().replace(/:/g, "");
   const r = REGLAGES[pose];
   const angleBec = -24 + r.bec * 32;
+  const surSol = accessoires.some((a) => ACCROCHES[a] === "sol");
+  const posPigeon = surSol ? "translate(600 865) scale(0.76) translate(-600 -1140)" : "";
 
   const porte = (accroche: Accroche) =>
     accessoires
@@ -100,8 +102,10 @@ export function PigeonSite({
           <circle cx="850" cy="615" r="115" />
         </clipPath>
       </defs>
-      <ellipse cx="600" cy="1150" rx="300" ry="28" fill="rgba(0,0,0,0.22)" />
+      <ellipse cx="600" cy={surSol ? 1232 : 1150} rx={surSol ? 210 : 300} ry="24" fill="rgba(0,0,0,0.22)" />
       <g stroke={TRAIT} strokeWidth={12} strokeLinejoin="round" strokeLinecap="round">
+        {porte("sol")}
+        <g transform={posPigeon}>
         <g id="pattes">
           <path d="M450 980 L498 980 L494 1072 C520 1085 528 1118 500 1140 C470 1160 428 1158 402 1138 C380 1150 350 1150 330 1134 C305 1140 285 1125 295 1105 C320 1070 400 1062 446 1068 Z" fill="#FFC61A" />
           <path d="M478 984 L494 984 L492 1066 L476 1066 Z M300 1118 C330 1128 370 1132 402 1126 C440 1146 480 1144 508 1124 C506 1134 500 1140 500 1140 C470 1160 428 1158 402 1138 C380 1150 350 1150 330 1134 C312 1138 300 1130 300 1118 Z" fill="#E5A400" stroke="none" />
@@ -209,6 +213,7 @@ export function PigeonSite({
             <path d="M340 120 L320 40 L295 125 Z" />
           </g>
         ) : null}
+        </g>
       </g>
     </svg>
   );

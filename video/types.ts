@@ -18,6 +18,7 @@ export type QuestionVideo = {
   categorie: string;
   difficulte: number;
   image?: string;
+  accessoires?: string[];
   audioLecture: Audio;
   audioReponse: Audio;
 }

@@ -4,6 +4,8 @@ import { Pigeon, type PosePigeon } from "./composants/Pigeon";
 
 const POSES: PosePigeon[] = ["neutre", "parle", "salut", "reflechit", "stresse", "montre", "content", "surpris", "penche", "renverse"];
 const ACCESSOIRES = Object.keys(ACCROCHES) as Accessoire[];
+const OBJETS_MAIN = ACCESSOIRES.filter((a) => ACCROCHES[a] === "mainDroite");
+const POSES_AILE: PosePigeon[] = ["salut", "content", "reflechit", "renverse"];
 
 const Case = ({ pose, nom, accessoires, taille }: { pose: PosePigeon; nom: string; accessoires?: Accessoire[]; taille: number }) => (
   <div style={{ display: "flex", flexDirection: "column", alignItems: "center", fontFamily: "sans-serif", fontSize: 28, fontWeight: 700 }}>
@@ -23,6 +25,14 @@ export const PlanchePoses = () => (
 
 export const PlancheTenues = () => (
   <AbsoluteFill style={fond}>
-    {ACCESSOIRES.map((a) => <Case key={a} pose="neutre" nom={a} accessoires={[a]} taille={300} />)}
+    {ACCESSOIRES.map((a) => <Case key={a} pose="neutre" nom={a} accessoires={[a]} taille={250} />)}
+  </AbsoluteFill>
+);
+
+export const PlanchePriseEnMain = () => (
+  <AbsoluteFill style={fond}>
+    {OBJETS_MAIN.flatMap((a) =>
+      POSES_AILE.map((pose) => <Case key={`${a}-${pose}`} pose={pose} nom={`${a} (${pose})`} accessoires={[a]} taille={230} />),
+    )}
   </AbsoluteFill>
 );
