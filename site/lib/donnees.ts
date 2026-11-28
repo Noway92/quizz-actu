@@ -102,3 +102,22 @@ export async function chargerQuiz(date: string): Promise<QuizSite | null> {
     })),
   };
 }
+
+export async function chargerQuestionsDeck(cartes: { date: string; position: number }[]): Promise<QuestionSite[]> {
+  const datesUniques = Array.from(new Set(cartes.map((c) => c.date).filter((d) => DATE.test(d))));
+  if (!datesUniques.length) return [];
+  const parCle = new Map<string, QuestionSite>();
+  const quizs = await Promise.all(datesUniques.map((d) => chargerQuiz(d)));
+  for (const quiz of quizs) {
+    if (!quiz) continue;
+    for (const q of quiz.questions) {
+      parCle.set(`${quiz.date}-${q.position}`, q);
+    }
+  }
+  const resultat: QuestionSite[] = [];
+  for (const c of cartes) {
+    const q = parCle.get(`${c.date}-${c.position}`);
+    if (q) resultat.push({ ...q, position: resultat.length + 1 });
+  }
+  return resultat;
+}

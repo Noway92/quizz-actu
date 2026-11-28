@@ -27,8 +27,11 @@ export const reglages = {
     pauseParHoteMs: 500,
     userAgent: "QuizActuBot/0.1",
   },
+  voix: {
+    vitesse: 1.2,
+  },
   video: {
-    musique: { activee: false, fichier: "musique/spektrem-shine.mp3", volume: 0.1 },
+    musique: { activee: true, fichier: "musique/chill-wave.mp3", volume: 0.06, volumeParole: 0.025 },
     debitVideo: "1500k",
   },
   images: {

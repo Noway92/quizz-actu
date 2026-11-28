@@ -3,10 +3,19 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { LIBELLE_RARETE } from "@/components/Booster";
-import { chargerProfilLocal, PROFIL_VIDE, type CarteScoop, type ProfilJoueur, type RareteCarte } from "@/lib/profil";
+import { MAX_CARTES_DECK } from "@/lib/defi";
+import {
+  basculerCarteDeck,
+  chargerProfilLocal,
+  PROFIL_VIDE,
+  sauvegarderProfilLocal,
+  type CarteScoop,
+  type ProfilJoueur,
+  type RareteCarte,
+} from "@/lib/profil";
 import { dateLongue } from "@/lib/score";
 
-const RARETES: RareteCarte[] = ["holo", "rare", "peu-commune", "commune"];
+const RARETES: RareteCarte[] = ["holo", "epique", "rare", "peu-commune", "commune"];
 
 export function Album({ couleurs }: { couleurs: Record<string, string> }) {
   const [profil, setProfil] = useState<ProfilJoueur>(PROFIL_VIDE);
@@ -33,17 +42,56 @@ export function Album({ couleurs }: { couleurs: Record<string, string> }) {
   );
 
   const compteurs = useMemo(() => {
-    const c: Record<RareteCarte, number> = { commune: 0, "peu-commune": 0, rare: 0, holo: 0 };
+    const c: Record<RareteCarte, number> = { commune: 0, "peu-commune": 0, rare: 0, epique: 0, holo: 0 };
     for (const carte of profil.cartes) c[carte.rarete] += 1;
     return c;
   }, [profil.cartes]);
+
+  const basculerFavoriDeck = (id: string) => {
+    const maj = basculerCarteDeck(profil, id, MAX_CARTES_DECK);
+    sauvegarderProfilLocal(maj);
+    setProfil(maj);
+  };
+
+  const ajouterCartesDev = () => {
+    const raretes: RareteCarte[] = ["commune", "peu-commune", "rare", "epique", "holo"];
+    const cats = ["france", "monde", "sport", "tech", "culture", "insolite", "economie"];
+    const nouvelles: CarteScoop[] = Array.from({ length: 15 }, (_, i) => {
+      const date = i < 10 ? "2026-11-28" : "2026-11-27";
+      const position = (i % 10) + 1;
+      const rarete = raretes[i % raretes.length];
+      return {
+        id: `${date}-q${position}`,
+        date,
+        position,
+        categorie: cats[i % cats.length],
+        titre: `Question test #${i + 1} (${LIBELLE_RARETE[rarete]})`,
+        fait: `Explication de test pour la carte ${i + 1}.`,
+        image: null,
+        sourceUrl: null,
+        rarete,
+        obtenueLe: date,
+      };
+    });
+    const parId = new Map([...profil.cartes, ...nouvelles].map((c) => [c.id, c]));
+    const maj: ProfilJoueur = { ...profil, cartes: Array.from(parId.values()) };
+    sauvegarderProfilLocal(maj);
+    setProfil(maj);
+  };
 
   if (!profil.cartes.length) {
     return (
       <section className="carte centre">
         <p className="gros">Ton album est encore vide !</p>
         <p className="petit">Termine le quiz du jour (ou une archive) pour ouvrir ton premier Booster Scoop.</p>
-        <Link href="/" className="bouton">Jouer au quiz du jour</Link>
+        <div className="actions-fin">
+          <Link href="/" className="bouton">Jouer au quiz du jour</Link>
+          {process.env.NODE_ENV !== "production" ? (
+            <button type="button" className="bouton-secondaire" onClick={ajouterCartesDev}>
+              + 15 cartes test (dev)
+            </button>
+          ) : null}
+        </div>
       </section>
     );
   }
@@ -84,6 +132,17 @@ export function Album({ couleurs }: { couleurs: Record<string, string> }) {
             </button>
           ))}
         </div>
+
+        <div className="actions-fin" style={{ marginTop: "0.75rem" }}>
+          <Link href="/deck" className="bouton">
+            Mon Deck ({profil.deckIds.length}/{MAX_CARTES_DECK})
+          </Link>
+          {process.env.NODE_ENV !== "production" ? (
+            <button type="button" className="bouton-secondaire" onClick={ajouterCartesDev}>
+              + 15 cartes test (dev)
+            </button>
+          ) : null}
+        </div>
       </section>
 
       {selection ? (
@@ -99,6 +158,13 @@ export function Album({ couleurs }: { couleurs: Record<string, string> }) {
           <h2>{selection.titre}</h2>
           <p>{selection.fait}</p>
           <div className="actions-fin">
+            <button
+              type="button"
+              className="bouton"
+              onClick={() => basculerFavoriDeck(selection.id)}
+            >
+              {profil.deckIds.includes(selection.id) ? "★ Retirer du deck" : "☆ Ajouter au deck"}
+            </button>
             {selection.sourceUrl ? (
               <a href={selection.sourceUrl} target="_blank" rel="noopener noreferrer" className="lien-accent">
                 Lire l&apos;article source
@@ -114,13 +180,21 @@ export function Album({ couleurs }: { couleurs: Record<string, string> }) {
       <div className="grille-cartes">
         {cartesFiltrees.map((c) => {
           const couleur = couleurs[c.categorie] ?? "#2563eb";
+          const dansDeck = profil.deckIds.includes(c.id);
           return (
-            <button
+            <div
               key={c.id}
-              type="button"
               className={`carte-scoop cliquable rarete-${c.rarete}`}
               style={{ borderTopColor: couleur }}
               onClick={() => setSelection(c)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setSelection(c);
+                }
+              }}
             >
               <div className="carte-scoop-haut">
                 <span className="badge-cat" style={{ background: couleur }}>{c.categorie}</span>
@@ -128,8 +202,21 @@ export function Album({ couleurs }: { couleurs: Record<string, string> }) {
               </div>
               {c.image ? <img src={c.image} alt="" className="carte-scoop-img" /> : null}
               <h3 className="carte-scoop-titre">{c.titre}</h3>
-              <span className="petit">{dateLongue(c.date)}</span>
-            </button>
+              <div className="carte-scoop-haut" style={{ marginTop: "auto" }}>
+                <span className="petit">{dateLongue(c.date)}</span>
+                <button
+                  type="button"
+                  className={`puce ${dansDeck ? "actif" : ""}`}
+                  title={dansDeck ? "Retirer du deck" : "Ajouter au deck"}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    basculerFavoriDeck(c.id);
+                  }}
+                >
+                  {dansDeck ? "★ Deck" : "☆ Deck"}
+                </button>
+              </div>
+            </div>
           );
         })}
       </div>

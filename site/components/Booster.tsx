@@ -8,6 +8,7 @@ export const LIBELLE_RARETE: Record<RareteCarte, string> = {
   commune: "Commune",
   "peu-commune": "Peu commune",
   rare: "Rare",
+  epique: "Épique",
   holo: "Holo",
 };
 

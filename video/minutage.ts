@@ -62,3 +62,40 @@ export const secondesCritiques = (dureeChrono: number) => (dureeChrono <= 3 ? 2 
 // 0 au début du chrono, 1 à la fin : sert à passer du vert à l'orange puis au rouge.
 export const progressionChrono = (secondeEcoulee: number, dureeChrono: number) =>
   dureeChrono <= 1 ? 1 : Math.min(1, Math.max(0, secondeEcoulee / (dureeChrono - 1)));
+
+// Volume de la musique avec ducking doux pendant la voix + fondu entrée/sortie.
+export function volumeMusique(frame: number, m: Minutage, d: DonneesVideo): number {
+  if (!d.musique) return 0;
+  const base = d.musique.volume;
+  const parole = d.musique.volumeParole ?? base;
+
+  const plagesVoix: [number, number][] = [
+    [m.intro.debut, m.intro.debut + f(d.audioIntro.duree)],
+    ...m.questions.flatMap((q, i): [number, number][] => [
+      [q.debut + q.debutVoix, q.debut + q.debutVoix + f(d.questions[i].audioLecture.duree)],
+      [q.debut + q.debutVoixReponse, q.debut + q.debutVoixReponse + f(d.questions[i].audioReponse.duree)],
+    ]),
+    [m.outro.debut, m.outro.debut + f(d.audioOutro.duree)],
+  ];
+
+  const transition = Math.round(0.25 * FPS);
+  let facteurParole = 0;
+  for (const [debut, fin] of plagesVoix) {
+    if (frame >= debut && frame <= fin) {
+      facteurParole = 1;
+      break;
+    }
+    if (frame >= debut - transition && frame < debut) {
+      facteurParole = Math.max(facteurParole, (frame - (debut - transition)) / transition);
+    } else if (frame > fin && frame <= fin + transition) {
+      facteurParole = Math.max(facteurParole, (fin + transition - frame) / transition);
+    }
+  }
+
+  let vol = base + (parole - base) * facteurParole;
+  const fonduEntree = Math.round(0.5 * FPS);
+  const fonduSortie = Math.round(1 * FPS);
+  if (frame < fonduEntree) vol *= Math.max(0, frame / fonduEntree);
+  if (frame > m.total - fonduSortie) vol *= Math.max(0, (m.total - frame) / fonduSortie);
+  return vol;
+}

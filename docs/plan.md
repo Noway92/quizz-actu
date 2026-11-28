@@ -4,8 +4,8 @@ Objectif : chaque jour, sans intervention, produire une vidéo TikTok verticale 
 l'actualité des dernières 24 h. Elle est lue par ma voix clonée, avec une mascotte animée, un fond lié
 à chaque question et un chrono visuel et sonore.
 
-Dernière mise à jour : 2026-11-20. Étapes 0, 1 et 2 faites (sauf validations facultatives), étape 3 faite (charte « papier coloré » validée),
-étape 4 faite côté code, étape 6 codée (reste à tester : clé Mistral valide et clé Pixabay). Prochaine étape : tester l'étape 6, puis **étape 5** (mascotte, poses) ou voix à valider (§ 0). Suivi détaillé : § 12 bis.
+Dernière mise à jour : 2026-11-28. Étapes 0, 1 et 2 faites (sauf validations facultatives), étape 3 faite (charte « papier coloré » validée),
+étape 4 faite côté code, étape 6 codée (reste à tester : clé Mistral valide et clé Pixabay). Audio mis à jour le 2026-11-28 : musique douce `chill-wave.mp3` (Kevin MacLeod, CC BY 4.0) avec ducking automatique pendant la voix, accélération voix ×1,2 (`atempo`), et correctifs `texte-oral.ts` (ordinaux romains, heures, décennies, sigles sans tirets, `&`). Suivi détaillé : § 12 bis.
 
 ---
 
@@ -23,9 +23,9 @@ Dernière mise à jour : 2026-11-20. Étapes 0, 1 et 2 faites (sauf validations 
   (avec `npm run generer`, PowerShell avale les flags). Écrit `quiz.json` et Supabase (`videos`, `questions`, `sujets.derniere_utilisation`).
   Garde-fous : citation vérifiée par le code, correcteur séparé, pas de sujet sensible ni **politique** (aucune personnalité nommée), 7 jours sans répétition.
 - Voix du jour : `npm run audio` (Voxtral TTS 3, ma voix clonée `MISTRAL_VOIX_ID`, balise `[emotion=excited]`, contrôle par transcription,
-  assemblage ffmpeg). Les clips déjà valides sont réutilisés (cache dans `sorties/AAAA-MM-JJ/tts/`).
-- Vidéo : `npm run preparer-video` puis `npx tsx src/video/rendre.ts` (ou `... rendre.ts still N` pour une image). Chrono **3 s**, **musique coupée**
-  (`reglages.video.musique.activee`), débit 1500k (≈ 33 Mo pour 2 min 46 ; limite Supabase 50 Mo), rendu ≈ 7 à 10 min sur le PC.
+  assemblage ffmpeg avec `atempo=1.2` réglable via `reglages.voix.vitesse`). Les clips déjà valides sont réutilisés (cache dans `sorties/AAAA-MM-JJ/tts/`).
+- Vidéo : `npm run preparer-video` puis `npx tsx src/video/rendre.ts` (ou `... rendre.ts still N` pour une image). Chrono **3 s**, **musique douce activée**
+  (`chill-wave.mp3`, `vibing-over-venus.mp3` en réserve ; ducking automatique `volume: 0.06` / `volumeParole: 0.025` + fondus entrée/sortie), débit 1500k (≈ 33 Mo pour 2 min 46 ; limite Supabase 50 Mo), rendu ≈ 7 à 10 min sur le PC.
 - Style de la vidéo : **« papier coloré »** (fond crème, carte blanche à bordure noire, ombre dure, carte jaune derrière, couleur de catégorie en accent, inclinaisons aléatoires, glissement entre les questions ; ideo/styles-carte.ts). Le néon violet a été refusé (« fait IA »).
 - Mascotte en bas à gauche : **provisoire** (rond jaune animé ; le pigeon est en cours de dessin, étape 5). 
 px tsx src/video/rendre.ts muet produit ideo-muette.mp4 sans aucun son.

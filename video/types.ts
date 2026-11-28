@@ -30,5 +30,5 @@ export type DonneesVideo = {
   audioOutro: Audio;
   questions: QuestionVideo[];
   dureeChrono: number;
-  musique: { fichier: string; volume: number } | null;
+  musique: { fichier: string; volume: number; volumeParole?: number } | null;
 }

@@ -4,7 +4,7 @@ import { enregistrerPartie, lireProgression, type Progression } from "./score";
 export const CLE_PROFIL = "quiz-actu-profil";
 export const CLE_ANCIENNE_PROGRESSION = "quiz-actu-progression";
 
-export type RareteCarte = "commune" | "peu-commune" | "rare" | "holo";
+export type RareteCarte = "commune" | "peu-commune" | "rare" | "epique" | "holo";
 
 export interface CarteScoop {
   id: string;
@@ -27,6 +27,7 @@ export interface ProfilJoueur extends Progression {
   accessoiresEquipes: Accessoire[];
   cartes: CarteScoop[];
   boostersOuverts: string[];
+  deckIds: string[];
 }
 
 export interface QuestionPourBooster {
@@ -49,7 +50,7 @@ export interface RegleAccessoire {
 
 export const TOUS_ACCESSOIRES = Object.keys(ACCROCHES) as Accessoire[];
 const SET_ACCESSOIRES = new Set<string>(TOUS_ACCESSOIRES);
-const RARETES_VALIDES = new Set<string>(["commune", "peu-commune", "rare", "holo"]);
+const RARETES_VALIDES = new Set<string>(["commune", "peu-commune", "rare", "epique", "holo"]);
 
 export const REGLES_ACCESSOIRES: RegleAccessoire[] = [
   { id: "crayon", nom: "Crayon de reporter", condition: "Terminer 1 quiz" },
@@ -84,6 +85,7 @@ export const PROFIL_VIDE: ProfilJoueur = {
   accessoiresEquipes: [],
   cartes: [],
   boostersOuverts: [],
+  deckIds: [],
 };
 
 export function nettoyerPseudo(brut: string): string {
@@ -217,14 +219,50 @@ const ORDRE_RARETE: Record<RareteCarte, number> = {
   commune: 0,
   "peu-commune": 1,
   rare: 2,
-  holo: 3,
+  epique: 3,
+  holo: 4,
 };
+
+// Probabilités cumulées [holo, epique, rare, peu-commune] (le reste = commune). Jamais 100 % garanti.
+export function tirerRarete(ok: boolean, position: number, temps: number, parfait: boolean, alea = Math.random): RareteCarte {
+  const r = alea();
+  let pHolo = 0;
+  let pEpique = 0;
+  let pRare = 0.01;
+  let pPeuCommune = 0.12;
+
+  if (ok) {
+    if (parfait) {
+      pHolo = 0.005;
+      pEpique = 0.05;
+      pRare = 0.25;
+      pPeuCommune = 0.4;
+    } else if (position >= 8 || temps <= 4) {
+      pHolo = 0.0025;
+      pEpique = 0.025;
+      pRare = 0.15;
+      pPeuCommune = 0.35;
+    } else {
+      pHolo = 0.001;
+      pEpique = 0.01;
+      pRare = 0.08;
+      pPeuCommune = 0.28;
+    }
+  }
+
+  if (r < pHolo) return "holo";
+  if (r < pHolo + pEpique) return "epique";
+  if (r < pHolo + pEpique + pRare) return "rare";
+  if (r < pHolo + pEpique + pRare + pPeuCommune) return "peu-commune";
+  return "commune";
+}
 
 export function tirerBooster(
   date: string,
   questions: QuestionPourBooster[],
   resultats: boolean[],
   tempsReponses: number[],
+  alea = Math.random,
 ): CarteScoop[] {
   if (!questions.length) return [];
   const score = resultats.filter(Boolean).length;
@@ -246,16 +284,7 @@ export function tirerBooster(
     const q = questions[idx];
     const ok = !!resultats[idx];
     const temps = tempsReponses[idx] ?? 99;
-    let rarete: RareteCarte = "commune";
-    if (ok) {
-      if (q.position >= 8 && temps <= 5) {
-        rarete = "holo";
-      } else if (q.position >= 8 || parfait) {
-        rarete = "rare";
-      } else if (q.position >= 4) {
-        rarete = "peu-commune";
-      }
-    }
+    const rarete = tirerRarete(ok, q.position, temps, parfait, alea);
     return {
       id: `${date}-q${q.position}`,
       date,
@@ -271,10 +300,6 @@ export function tirerBooster(
   });
 
   cartes.sort((a, b) => ORDRE_RARETE[a.rarete] - ORDRE_RARETE[b.rarete]);
-
-  if (parfait && cartes.length > 0 && cartes[cartes.length - 1].rarete !== "holo") {
-    cartes[cartes.length - 1] = { ...cartes[cartes.length - 1], rarete: "holo" };
-  }
 
   return cartes;
 }
@@ -348,6 +373,10 @@ export function lireProfil(brut: string | null, ancienneProgression: string | nu
     const boostersOuverts = Array.isArray(p.boostersOuverts)
       ? Array.from(new Set(p.boostersOuverts.filter((d): d is string => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d))))
       : [];
+    const idsCartes = new Set(cartes.map((c) => c.id));
+    const deckIds = Array.isArray(p.deckIds)
+      ? Array.from(new Set(p.deckIds.filter((id): id is string => typeof id === "string" && idsCartes.has(id)))).slice(0, 10)
+      : [];
 
     return {
       version: 1,
@@ -358,6 +387,7 @@ export function lireProfil(brut: string | null, ancienneProgression: string | nu
       accessoiresEquipes,
       cartes,
       boostersOuverts,
+      deckIds,
     };
   } catch {
     return PROFIL_VIDE;
@@ -410,6 +440,15 @@ export function chargerProfilLocal(): ProfilJoueur {
   } catch {
     return PROFIL_VIDE;
   }
+}
+
+export function basculerCarteDeck(profil: ProfilJoueur, carteId: string, max = 10): ProfilJoueur {
+  if (!profil.cartes.some((c) => c.id === carteId)) return profil;
+  if (profil.deckIds.includes(carteId)) {
+    return { ...profil, deckIds: profil.deckIds.filter((id) => id !== carteId) };
+  }
+  if (profil.deckIds.length >= max) return profil;
+  return { ...profil, deckIds: [...profil.deckIds, carteId] };
 }
 
 export function sauvegarderProfilLocal(profil: ProfilJoueur): void {

@@ -118,18 +118,24 @@ describe("boosters Cartes Scoop", () => {
     sourceUrl: null,
   }));
 
-  it("donne 3 cartes sur 8/10 et une Holo sur une question difficile rapide", () => {
+  it("donne 3 cartes sur 8/10 avec rareté aléatoire (jamais garantie) incluant Épique et Holo", () => {
     const resultats = [true, true, true, true, true, true, true, false, false, true];
     const temps = [6, 6, 6, 6, 6, 6, 6, 15, 15, 4];
-    const cartes = tirerBooster("2026-11-28", questions, resultats, temps);
-    expect(cartes).toHaveLength(3);
-    expect(cartes[cartes.length - 1].rarete).toBe("holo");
+    const holo = tirerBooster("2026-11-28", questions, resultats, temps, () => 0.001);
+    expect(holo).toHaveLength(3);
+    expect(holo[holo.length - 1].rarete).toBe("holo");
+
+    const epique = tirerBooster("2026-11-28", questions, resultats, temps, () => 0.01);
+    expect(epique[epique.length - 1].rarete).toBe("epique");
+
+    const commune = tirerBooster("2026-11-28", questions, resultats, temps, () => 0.99);
+    expect(commune.every((c) => c.rarete === "commune")).toBe(true);
   });
 
-  it("garantit une carte Holo sur un 10/10 et empêche d'ouvrir deux fois la même date", () => {
-    const cartes = tirerBooster("2026-11-28", questions, Array(10).fill(true), Array(10).fill(10));
+  it("ne garantit pas Holo même sur 10/10 et empêche d'ouvrir deux fois la même date", () => {
+    const cartes = tirerBooster("2026-11-28", questions, Array(10).fill(true), Array(10).fill(10), () => 0.99);
     expect(cartes).toHaveLength(3);
-    expect(cartes[2].rarete).toBe("holo");
+    expect(cartes.every((c) => c.rarete === "commune")).toBe(true);
 
     const p1 = enregistrerBooster(PROFIL_VIDE, "2026-11-28", cartes);
     expect(p1.cartes).toHaveLength(3);

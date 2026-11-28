@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Audio, continueRender, delayRender, Sequence, staticFile } from "remotion";
 import { Intro, Outro } from "./composants/Ecrans";
 import { Question } from "./composants/Question";
-import { calculerMinutage } from "./minutage";
+import { calculerMinutage, volumeMusique } from "./minutage";
 import { chargerPolices } from "./theme";
 import type { DonneesVideo } from "./types";
 
@@ -17,7 +17,7 @@ export const Quiz = (donnees: DonneesVideo) => {
   const m = calculerMinutage(donnees);
   return (
     <>
-      {donnees.musique ? <Audio src={staticFile(donnees.musique.fichier)} volume={donnees.musique.volume} loop /> : null}
+      {donnees.musique ? <Audio src={staticFile(donnees.musique.fichier)} volume={(frame) => volumeMusique(frame, m, donnees)} loop /> : null}
       <Sequence from={m.intro.debut} durationInFrames={m.intro.duree}>
         <Intro date={donnees.date} couleur={COULEUR_ACCUEIL} audio={donnees.audioIntro} />
       </Sequence>

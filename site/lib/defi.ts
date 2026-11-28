@@ -87,3 +87,53 @@ export function comparerDefi(
 
   return { monScore, scoreAdversaire, monTemps, tempsAdversaire, gagnant };
 }
+
+export interface CarteDeck {
+  date: string;
+  position: number;
+}
+
+export interface DeckDefi {
+  pseudo: string;
+  cartes: CarteDeck[];
+}
+
+export const MIN_CARTES_DECK = 3;
+export const MAX_CARTES_DECK = 10;
+
+export function encoderDeck(deck: DeckDefi): string {
+  const payload = {
+    n: nettoyerPseudo(deck.pseudo),
+    c: deck.cartes.slice(0, MAX_CARTES_DECK).map((x) => [x.date, x.position]),
+  };
+  return versBase64Url(JSON.stringify(payload));
+}
+
+export function decoderDeck(code: string | null | undefined): DeckDefi | null {
+  if (!code || code.length > 800) return null;
+  try {
+    const brut = JSON.parse(depuisBase64Url(code.trim())) as { n?: unknown; c?: unknown };
+    if (!brut || typeof brut !== "object" || !Array.isArray(brut.c)) return null;
+    const cartes: CarteDeck[] = [];
+    const vues = new Set<string>();
+    for (const item of brut.c) {
+      if (!Array.isArray(item) || item.length !== 2) continue;
+      const [date, pos] = item;
+      const position = Number(pos);
+      if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+      if (!Number.isInteger(position) || position < 1 || position > 30) continue;
+      const cle = `${date}-${position}`;
+      if (vues.has(cle)) continue;
+      vues.add(cle);
+      cartes.push({ date, position });
+      if (cartes.length >= MAX_CARTES_DECK) break;
+    }
+    if (cartes.length < MIN_CARTES_DECK) return null;
+    return {
+      pseudo: typeof brut.n === "string" ? nettoyerPseudo(brut.n) : "Un ami",
+      cartes,
+    };
+  } catch {
+    return null;
+  }
+}

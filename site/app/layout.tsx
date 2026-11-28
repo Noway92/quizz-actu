@@ -16,6 +16,7 @@ export default function Racine({ children }: { children: React.ReactNode }) {
           <nav className="nav">
             <Link href="/pigeon">Mon Pigeon</Link>
             <Link href="/album">Album</Link>
+            <Link href="/deck">Mon Deck</Link>
             <Link href="/archives">Archives</Link>
           </nav>
         </header>

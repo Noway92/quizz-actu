@@ -33,7 +33,7 @@ export async function preparerVideo(dossier = dossierDuJour()): Promise<DonneesV
     date: quiz.date,
     couleurs: { ...reglages.couleurs },
     dureeChrono: reglages.dureeChronoSecondes,
-    musique: reglages.video.musique.activee ? { fichier: reglages.video.musique.fichier, volume: reglages.video.musique.volume } : null,
+    musique: reglages.video.musique.activee ? { fichier: reglages.video.musique.fichier, volume: reglages.video.musique.volume, volumeParole: reglages.video.musique.volumeParole } : null,
     audioIntro: audio(plan.intro),
     audioOutro: audio(plan.outro),
     questions: quiz.questions.map((q: Record<string, unknown>, i: number) => ({

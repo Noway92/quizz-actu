@@ -31,22 +31,29 @@ describe("preparerTexteOral", () => {
     expect(preparerTexteOral("2,05")).toBe("deux virgule zéro cinq");
   });
 
-  it("lit les ordinaux, siècles romains et heures", () => {
+  it("lit les ordinaux, siècles romains et heures sans faux positifs", () => {
     expect(preparerTexteOral("le 1er décembre")).toBe("le premier décembre");
     expect(preparerTexteOral("au XVe siècle")).toBe("au quinzième siècle");
+    expect(preparerTexteOral("la Ve République et le XXIe siècle")).toBe("la cinquième République et le vingt et unième siècle");
+    expect(preparerTexteOral("Le 27 novembre, De Gaulle, Ce soir, Me voilà, Mère, Mer, Ver, Ire")).toBe(
+      "Le vingt-sept novembre, De Gaulle, Ce soir, Me voilà, Mère, Mer, Ver, Ire",
+    );
     expect(preparerTexteOral("à 14h30")).toBe("à quatorze heures trente");
+    expect(preparerTexteOral("à 14h00 et 1h00")).toBe("à quatorze heures et une heure");
   });
 
   it("dit les décennies comme à l'oral", () => {
     expect(preparerTexteOral("dans les années 1950")).toBe("dans les années cinquante");
     expect(preparerTexteOral("les années 80")).toBe("les années quatre-vingt");
     expect(preparerTexteOral("en 1950")).toBe("en mille neuf cent cinquante");
+    expect(preparerTexteOral("l'année 1980")).toBe("l'année mille neuf cent quatre-vingts");
   });
 
-  it("épelle les sigles sauf ceux qu'on prononce comme des mots", () => {
-    expect(preparerTexteOral("la SNCF et la NSA")).toBe("la S-N-C-F et la N-S-A");
+  it("gère les sigles sans tirets lents et le symbole &", () => {
+    expect(preparerTexteOral("la SNCF, le BHV, le Paris FC et la NSA")).toBe("la SNCF, le BHV, le Paris FC et la N S A");
     expect(preparerTexteOral("la NASA et l'OTAN")).toBe("la NASA et l'OTAN");
     expect(preparerTexteOral("le CAC40")).toBe("le CAC quarante");
+    expect(preparerTexteOral("l'agence S&P")).toBe("l'agence S et P");
   });
 
   it("applique les réécritures phonétiques configurées", () => {

@@ -83,14 +83,22 @@ export function preparerTexteOral(texte: string): string {
 
   for (const [nom, oral] of Object.entries(remplacementsPhonetiques)) t = t.replaceAll(nom, oral);
 
-  t = t.replace(/\b(années?)\s+(?:19)?(\d)0\b/gi, (_m, mot: string, d: string) => `${mot} ${DIZAINES_DECENNIE[Number(d)] ?? d}`);
-  t = t.replace(/\b([IVXLCDM]{1,6})(er|re|ère|e|ème)\b/g, (m, romain: string, suffixe: string) => {
+  t = t.replace(/\b(années)\s+(?:19)?([1-9])0\b/gi, (_m, mot: string, d: string) => `${mot} ${DIZAINES_DECENNIE[Number(d)] ?? d}`);
+  t = t.replace(/\b(I)(er|ère)\b/g, (_m, _r: string, suffixe: string) => ordinalEnLettres(1, suffixe === "ère"));
+  t = t.replace(/\b(X{1,3}(?:IX|IV|V?I{0,3})|IX|IV|VI{0,3}|I{2,3})(e|ème)\b/g, (m, romain: string) => {
     const n = romainEnNombre(romain);
-    return n > 0 ? ordinalEnLettres(n, suffixe === "re" || suffixe === "ère") : m;
+    return n > 0 ? ordinalEnLettres(n, false) : m;
   });
   t = t.replace(/\b(\d+)(er|re|ère|e|ème)\b/g, (_m, n: string, suffixe: string) => ordinalEnLettres(Number(n), suffixe === "re" || suffixe === "ère"));
 
-  t = t.replace(/\b(\d{1,2})\s?h\s?(\d{2})?\b/g, (_m, h: string, min?: string) => `${nombreEnLettres(Number(h))} heure${Number(h) > 1 ? "s" : ""}${min ? " " + nombreEnLettres(Number(min)) : ""}`);
+  t = t.replace(/\b(\d{1,2})\s?h\s?(\d{2})?\b/g, (_m, h: string, min?: string) => {
+    const heure = Number(h);
+    const libelleHeure = heure === 1 ? "une heure" : `${nombreEnLettres(heure)} heure${heure > 1 ? "s" : ""}`;
+    const minutes = min && Number(min) > 0 ? ` ${nombreEnLettres(Number(min))}` : "";
+    return `${libelleHeure}${minutes}`;
+  });
+
+  t = t.replace(/\s*&\s*/g, " et ");
 
   t = t.replace(new RegExp(`(${NOMBRE})\\s?(Md|M|k)\\s?€`, "g"), (_m, n: string, u: string) => `${decimalEnLettres(n)} ${u === "Md" ? "milliards" : u === "M" ? "millions" : "mille"} d'euros`);
   t = t.replace(new RegExp(`(${NOMBRE})\\s?%`, "g"), (_m, n: string) => `${decimalEnLettres(n)} pour cent`);
@@ -103,10 +111,11 @@ export function preparerTexteOral(texte: string): string {
   t = t.replace(/([A-ZÉ]{2,})(\d+)/g, "$1 $2");
   t = t.replace(new RegExp(NOMBRE, "g"), (n) => decimalEnLettres(n));
 
-  t = t.replace(/\b[A-ZÉ]{2,4}\b/g, (sigle) => (motsLusCommeTels.has(sigle) ? sigle : [...sigle].join("-")));
+  t = t.replace(/\b[A-ZÉ]{2,4}\b/g, (sigle) => (motsLusCommeTels.has(sigle) || !/[AEIOUYÉ]/.test(sigle) ? sigle : [...sigle].join(" ")));
   return t;
 }
 
 const sansBalises = (t: string) => t.replace(/\[[^\]]*\]/g, " ");
 
-export const textePourComparaison = (t: string) => preparerTexteOral(sansBalises(t));
+export const textePourComparaison = (t: string) =>
+  preparerTexteOral(sansBalises(t)).replace(/\b([A-Z](?:[- ][A-Z])+)\b/g, (m) => m.replace(/[- ]/g, ""));

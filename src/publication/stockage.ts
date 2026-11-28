@@ -44,7 +44,7 @@ export async function deposerImage(supabase: SupabaseClient, date: string, nom: 
   await assurerBucket(supabase, bucketImages, true);
   const chemin = `${date}/${nom}`;
   await deposer(supabase, bucketImages, chemin, fichierLocal);
-  return supabase.storage.from(bucketImages).getPublicUrl(chemin).data.publicUrl;
+  return `${supabase.storage.from(bucketImages).getPublicUrl(chemin).data.publicUrl}?v=${Date.now()}`;
 }
 
 export function dossiersAPurger(dossiers: string[], maintenant: Date, jours: number): string[] {
