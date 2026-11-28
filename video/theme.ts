@@ -1,7 +1,7 @@
 import { loadFont } from "@remotion/fonts";
 import { staticFile } from "remotion";
 
-export const POLICE = "Roboto";
+export const POLICE = "'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif";
 export const NOIR = "#0b1020";
 export const BLANC = "#ffffff";
 export const VERT = "#22c55e";
@@ -26,9 +26,9 @@ export const LARGEUR_UTILE = 1080 - MARGE_GAUCHE - MARGE_DROITE;
 
 export const chargerPolices = () =>
   Promise.all([
-    loadFont({ family: POLICE, url: staticFile("polices/Roboto-Medium.ttf"), weight: "500" }),
-    loadFont({ family: POLICE, url: staticFile("polices/Roboto-Bold.ttf"), weight: "700" }),
-    loadFont({ family: POLICE, url: staticFile("polices/Roboto-Black.ttf"), weight: "900" }),
+    loadFont({ family: "Roboto", url: staticFile("polices/Roboto-Medium.ttf"), weight: "500" }),
+    loadFont({ family: "Roboto", url: staticFile("polices/Roboto-Bold.ttf"), weight: "700" }),
+    loadFont({ family: "Roboto", url: staticFile("polices/Roboto-Black.ttf"), weight: "900" }),
   ]);
 
 export const contourTexte = "0 4px 0 rgba(0,0,0,0.35), 0 0 24px rgba(0,0,0,0.35)";

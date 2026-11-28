@@ -1,6 +1,6 @@
 export const LETTRES = ["A", "B", "C", "D"];
 
-export const textesIntro = () => "[emotion=excited]Voici ton quiz sur l'actu d'aujourd'hui. Tu fais combien ? C'est parti !";
+export const textesIntro = () => "[emotion=excited]Tu te crois à l'affût de l'actu ? Prouve-le en dix questions ! C'est parti !";
 
 export const textesOutro = () => "[emotion=excited]Dis-moi ton score en commentaire, et rendez-vous demain pour un nouveau quiz !";
 

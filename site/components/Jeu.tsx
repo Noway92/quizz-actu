@@ -198,7 +198,7 @@ export function Jeu({ date, questions, couleurs, dureeChrono, dernierQuiz, autre
         <p className="badge-profil">
           {profil.pseudo} · {gradeDuJoueur(profil)}
         </p>
-        <p className="gros">{questions.length} questions sur l&apos;actu. Tu fais combien ?</p>
+        <p className="gros">Tu te crois à l&apos;affût de l&apos;actu ? Prouve-le en {questions.length} questions !</p>
         <p>{dureeChrono} secondes par question.</p>
         <button className="bouton" onClick={suivante}>
           {defi ? "Relever le défi" : "Jouer"}
