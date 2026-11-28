@@ -16,6 +16,9 @@ permissions:
 
 jobs:
   quotidien:
+    # Interrupteur : variable de dépôt QUOTIDIEN_ACTIF = true pour le lancement automatique.
+    # Absente ou autre valeur = lancement automatique coupé ; le bouton « Run workflow » marche toujours.
+    if: github.event_name == 'workflow_dispatch' || vars.QUOTIDIEN_ACTIF == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
