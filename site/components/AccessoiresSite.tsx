@@ -158,3 +158,34 @@ export const DESSINS: Record<Accessoire, ReactNode> = {
     </g>
   ),
 };
+
+const VIEWBOX_VIGNETTE: Record<Accessoire, string> = {
+  "bonnet-noel": "-265 -220 680 350",
+  "chapeau-sorciere": "-330 -360 660 490",
+  "chapeau-fete": "-160 -360 400 450",
+  bandeau: "-280 -40 490 200",
+  "casque-audio": "-330 -70 675 370",
+  beret: "-275 -175 570 285",
+  "chapeau-detective": "-280 -155 560 265",
+  sifflet: "-160 -45 335 155",
+  medaille: "-155 -55 310 265",
+  "noeud-papillon": "-110 -85 220 170",
+  cocarde: "-85 -85 170 170",
+  casquette: "-245 -145 590 265",
+  "casque-astronaute": "-385 -115 765 635",
+  globe: "-230 -230 460 460",
+  loupe: "-70 -185 410 310",
+  coeur: "-40 -145 270 290",
+  crayon: "-185 -125 420 250",
+  parapluie: "-85 -235 410 445",
+};
+
+export function VignetteAccessoire({ id, taille = 64 }: { id: Accessoire; taille?: number }) {
+  return (
+    <svg viewBox={VIEWBOX_VIGNETTE[id]} width={taille} height={taille} aria-hidden="true">
+      <g stroke="#0E1A3D" strokeWidth={12} strokeLinejoin="round" strokeLinecap="round">
+        {DESSINS[id]}
+      </g>
+    </svg>
+  );
+}
