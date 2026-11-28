@@ -5,7 +5,7 @@ l'actualité des dernières 24 h. Elle est lue par ma voix clonée, avec une mas
 à chaque question et un chrono visuel et sonore.
 
 Dernière mise à jour : 2026-11-20. Étapes 0, 1 et 2 faites (sauf validations facultatives), étape 3 faite (charte « papier coloré » validée),
-étape 4 faite côté code, étape 6 codée (reste à tester : clé Mistral valide et clé Pexels). Prochaine étape : tester l'étape 6, puis **étape 5** (mascotte, poses) ou voix à valider (§ 0). Suivi détaillé : § 12 bis.
+étape 4 faite côté code, étape 6 codée (reste à tester : clé Mistral valide et clé Pixabay). Prochaine étape : tester l'étape 6, puis **étape 5** (mascotte, poses) ou voix à valider (§ 0). Suivi détaillé : § 12 bis.
 
 ---
 
@@ -30,7 +30,7 @@ Dernière mise à jour : 2026-11-20. Étapes 0, 1 et 2 faites (sauf validations 
 - Mascotte en bas à gauche : **provisoire** (rond jaune animé ; le pigeon est en cours de dessin, étape 5). 
 px tsx src/video/rendre.ts muet produit ideo-muette.mp4 sans aucun son.
 - Images de la carte (étape 6) : 
-pm run images → Wikimedia, sinon Pexels élargi, sinon mascotte de la catégorie (jamais de « ? »). preparer-video lit images.json. **Jamais testé en réel** : la clé Mistral a été refusée (HTTP 401) le 2026-11-20 sans changement du .env (à régénérer par l''utilisateur) et il n''y a pas de clé Pexels.
+pm run images → Wikimedia, sinon Pixabay élargi, sinon mascotte de la catégorie (jamais de « ? »). preparer-video lit images.json. **Jamais testé en réel** : la clé Mistral a été refusée (HTTP 401) le 2026-11-20 sans changement du .env (à régénérer par l''utilisateur) et il n''y a pas de clé Pixabay.
 - Sons : `tic`, `tic-aigu`, `ding` (CC0) ; fin de chrono = `fin.wav` provisoire (« popup »), 8 candidats dans `assets/sons/fin-candidats/`.
 
 **Interrompu le 2026-11-18** : l''utilisateur a arrêté la régénération audio + rendu. Le `video.mp4` présent dans `sorties/2026-11-17/` est l''ancien rendu
@@ -45,8 +45,8 @@ intro sans chiffre, « les années 1950 » → « années cinquante », réécri
 **Facultatif, à reprendre à la fin** : quiz valide 10 jours de suite, test de Small 4 pour le tri/la légende, enregistrement des phrases fixes
 (`voix/phrases/README.md`, au minimum 8 phrases ; tout est généré par Mistral en attendant).
 
-**Pas encore fait** : étape 5 (mascotte), 6 (images : Wikimedia, Pexels, cartes), 7 (automatisation GitHub Actions, Supabase Storage, Discord, légende),
-8 (site Next.js), 9 (publication). Comptes/clés manquants : Pexels, dépôt GitHub privé, token Discord et salon (le token est en clair dans `Other/Appel` :
+**Pas encore fait** : étape 5 (mascotte), 6 (images : Wikimedia, Pixabay, cartes), 7 (automatisation GitHub Actions, Supabase Storage, Discord, légende),
+8 (site Next.js), 9 (publication). Comptes/clés manquants : Pixabay, dépôt GitHub privé, token Discord et salon (le token est en clair dans `Other/Appel` :
 ne jamais le recopier), compte TikTok. Opt-out de l''entraînement et plafond de dépense Mistral : à vérifier par l''utilisateur.
 
 ### Pièges découverts
@@ -238,7 +238,8 @@ ni de « ? » : il y a toujours une image.
 1. **Wikipédia / Wikimedia Commons** : un appel Small 4 donne, pour chaque question, le sujet à illustrer (titre de page Wikipédia, présent dans
    l'énoncé), un mot-clé anglais précis et un mot général. On prend l'image principale de la page (fr puis en) si la licence est libre
    (domaine public, CC0, CC BY, CC BY-SA ; jamais NC ni ND) et si le titre de la page correspond au sujet. Pas de SVG.
-2. **Pexels « élargi »** (clé gratuite `PEXELS_CLE_API`) : mot-clé précis, puis mot général, puis mot de la catégorie
+2. **Pixabay « élargi »** (clé gratuite `PIXABAY_CLE_API_KEY`, compte sur pixabay.com/api/docs ; remplace Pexels, qui ne délivre plus
+   de clés depuis novembre 2026 ; licence Pixabay : usage commercial autorisé, crédit facultatif mais affiché quand même) : mot-clé précis, puis mot général, puis mot de la catégorie
    (`reglages.images.motCleCategorie`).
 3. **Mascotte dans une pose liée à la catégorie**, sur la couleur de la catégorie (`video/composants/MascotteDeCategorie.tsx`).
    Provisoire : `pigeon.svg` (défaut) et `pigeon-casquette.svg` (culture, insolite), vraies poses à l'étape 5.
@@ -269,7 +270,7 @@ Pigeon voyageur reporter rond, gris-bleu, avec sacoche rouge « PRESSE » en ban
 (planche de 5 idées, puis le pigeon seul dans `idée/`). Première version SVG : `assets/mascotte/pigeon.svg` (pose « montre du doigt »,
 groupes nommés : `aile-gauche`, `corps`, `tete`, `bec-haut`, `bec-bas`, `oeil-*`, `bras-avant`, `aile-droite`, `sacoche`, `journal`, `pattes`,
 et points d'accroche `accroche-*`). Variante « casquette » (pose « réfléchit », casquette PRESSE, sacoche à poignée, venue de Dreamina) :
-`assets/mascotte/pigeon-casquette.svg`, mêmes noms de groupes (+ `casquette`). Choix entre les deux variantes à faire. Reste à faire : séparer les calques pour les 8 poses, bouche pilotée par le volume, composant Remotion.
+`assets/mascotte/pigeon-casquette.svg`, mêmes noms de groupes (+ `casquette`). Choix entre les deux variantes à faire. **Calques et 10 poses faits (2026-11-27)** : `video/composants/Pigeon.tsx` reprend les calques de `pigeon.svg` en JSX (pivots par partie : ailes, bras, tête, bec, yeux, sourcils), une table `REGLAGES` par pose, animations (respiration, clignement, coucou, saut + confettis, tremblement + goutte) et prop `ouverture` (0 à 1) pour le bec. Poses « penche » (haut du corps incliné, pattes au sol) et « renverse » (tête en bas, balancier). Aile droite : base arrondie, pivot dans le corps et « épaule » (corps redessiné par-dessus la jointure) pour qu'elle ne paraisse jamais décrochée ; angles bornés par `LIMITES`. Planche de contrôle : composition « Poses » du studio. La casquette deviendra un accessoire. Reste à faire : bouche pilotée par le volume, tenues.
 
 ### Fabrication
 Dessin en **SVG découpé en calques** (corps, yeux, paupières, bouche, bras gauche, bras droit, accessoire). Remotion peut alors
@@ -302,6 +303,21 @@ Choix automatique (`config/tenues.ts`), par ordre de priorité :
    Économie (calculatrice, billets), Météo (ciré, parapluie). Politique : uniquement des accessoires neutres (cravate, micro),
    jamais de couleurs de parti.
 3. Sinon, tenue de base.
+
+Fait (2026-11-27) : 15 accessoires. L'événement et la catégorie se combinent (l'événement d'abord), au plus 2 pièces et jamais deux au même
+point d'accroche. Pas d'accessoire « politique » : la catégorie n'existe pas (règle de contenu). Les accessoires apparaissent avec un « pop »
+au début de chaque question. Météo (ciré, parapluie) et événements à date variable (Coupe du monde…) : à ajouter dans `config/tenues.ts`.
+
+À faire :
+- **Choix des accessoires par Mistral selon la question** : en plus de l'accessoire de l'événement, Mistral choisit à la génération
+  du quiz 0 à 2 accessoires adaptés au contenu de chaque question (ex. une question sur l'espace → casque d'astronaute), uniquement
+  dans la liste fermée de `config/tenues.ts` (validée par le schéma `zod`, aucune valeur libre). Repli sur les accessoires de la
+  catégorie si la réponse est absente ou invalide. Mêmes garde-fous : priorité à l'événement, 2 pièces max, un seul par point d'accroche,
+  rien de politique, jamais les yeux ni la bouche cachés. Le choix est enregistré dans `sorties/AAAA-MM-JJ/` avec le quiz.
+- **Prise en main correcte des objets tenus** : chaque objet tenu en main doit être accroché par sa **poignée** (ex. la loupe tenue par le
+  manche, pas par le verre ; le crayon par le corps, pas par la mine). Chaque dessin définit son point de prise à l'origine (0, 0), et
+  l'objet est orienté pour prolonger l'aile, dans toutes les poses. À vérifier sur la planche « Tenues » déclinée dans les poses où l'aile bouge
+  (salut, content, réfléchit, renverse). Aujourd'hui la loupe et le globe sont centrés sur la main : à corriger.
 
 Garde-fous : au maximum 1 ou 2 accessoires à la fois, ne jamais cacher les yeux ni la bouche, rester dans le même style (contours,
 palette). Idée d'engagement pour plus tard : faire voter les abonnés pour la tenue de la semaine.
@@ -376,7 +392,7 @@ Un site où l'on retrouve chaque jour les 10 questions de la vidéo et où l'on 
 ### Règles
 - Le quiz apparaît sur le site **à l'heure de publication de la vidéo**, pas avant : le pipeline enregistre l'heure de mise en ligne
   (`questions.publie_le`), et le site n'affiche que les quiz déjà publiés.
-- Crédits des images (Wikimedia, Pexels) affichés sous chaque image, et dans la légende TikTok. Sources de chaque question en lien.
+- Crédits des images (Wikimedia, Pixabay) affichés sous chaque image, et dans la légende TikTok. Sources de chaque question en lien.
 - Mêmes garde-fous que la vidéo : le site n'affiche que les questions validées par le pipeline.
 
 ### Technique (conventions de `Site-internet/AGENTS.md`)
@@ -421,7 +437,7 @@ Quiz-Actu/
                           noms des modèles lus dans config/reglages.ts
     collecte/             rss.ts, articles.ts
     quiz/                 regroupement.ts, selection.ts, generation.ts, verification.ts, schema.ts (zod), filtres.ts
-    visuels/              sources.ts (Wikimedia, Pexels), regles.ts (licences, anti-réponse), images-quiz.ts
+    visuels/              sources.ts (Wikimedia, Pixabay), regles.ts (licences, anti-réponse), images-quiz.ts
     voix/                 texte-oral.ts, voxtral.ts (synthèse + contrôle par transcription), durees.ts
     publication/          discord.ts (bot, API REST), stockage.ts (dépôt, lien signé, purge à 7 jours), legende.ts
     quotidien.ts          orchestrateur (reprise sur erreur)
@@ -443,7 +459,7 @@ Quiz-Actu/
 ```
 
 Variables d'environnement (noms seulement) : `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `MISTRAL_API_KEY`, `MISTRAL_VOIX_ID`,
-`PEXELS_CLE_API`, `DISCORD_BOT_TOKEN`, `DISCORD_SALON_ID`. En local dans `.env` ; sur GitHub Actions dans les secrets du dépôt.
+`PIXABAY_CLE_API_KEY`, `DISCORD_BOT_TOKEN`, `DISCORD_SALON_ID`. En local dans `.env` ; sur GitHub Actions dans les secrets du dépôt.
 
 ### Discord : reprendre le bot de `Other/Appel`
 - `Other/Appel/Lancer_appel.py` et `Présence.py` utilisent un bot Discord (`discord.py`) qui envoie un message dans un salon
@@ -467,7 +483,7 @@ Variables d'environnement (noms seulement) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 | **3. Vidéo V1** | Remotion : questions, choix, chrono (image + son), révélation, barre de progression. Voix provisoire (voix Voxtral prédéfinie), mascotte provisoire | Une vidéo complète regardable |
 | **4. Voix** | Enregistrement des phrases fixes et de la référence, voix clonée Voxtral, contrôle par transcription, synchronisation sur les durées réelles | La vidéo parle avec ma voix |
 | **5. Mascotte** | Concept, SVG en calques, 8 poses, synchro bouche/volume | La mascotte réagit à chaque phase |
-| **6. Images** | Wikimedia, Pexels élargi, mascotte de catégorie | Une image pertinente pour au moins 8 questions sur 10 |
+| **6. Images** | Wikimedia, Pixabay élargi, mascotte de catégorie | Une image pertinente pour au moins 8 questions sur 10 |
 | **7. Automatisation** | `npm run quotidien`, reprise sur erreur, journaux, workflow GitHub Actions (cron chaque nuit), vidéo dans Supabase Storage, message et alertes Discord | 7 jours de suite sans intervention, PC éteint |
 | **8. Site web** | Quiz du jour jouable, partage du score, archives, série de jours ; déploiement Vercel | Le quiz du jour est jouable sur le site à l'heure de la vidéo |
 | **9. Publication + extensions** | Brouillon TikTok par API, YouTube Shorts, Reels, statistiques | Selon les résultats |
@@ -506,7 +522,7 @@ Variables d'environnement (noms seulement) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 - [x] Génération réelle : `npx tsx --env-file=.env src/quiz/generer.ts` (`npm run generer`) → `sorties/AAAA-MM-JJ/quiz.json` + Supabase (`videos`, `questions`, `sujets.derniere_utilisation`). Reprise : ne fait rien si `quiz.json` existe (`--forcer`, `--sans-base`). Remplacement des sujets refusés par la réserve, correcteur séparé (réponse juste, autres choix faux, neutre, ambiguïté, sujet sensible)
 - [ ] *(facultatif, à reprendre à la fin)* `quiz.json` valide 10 jours de suite, relu à la main (1ᵉʳ quiz du 2026-11-17 généré : 10/10, 203 s, ≈ 0,115 $ ; à relire par l'utilisateur)
 - [ ] *(facultatif, à reprendre à la fin)* Tester `src/quiz/generer.ts` avec Small 4 pour le tri/la légende (coût) et comparer la qualité
-- [ ] Légende, hashtags et sources de la vidéo (`src/publication/legende.ts`, étape 7)
+- [x] Légende, hashtags et sources de la vidéo (`src/publication/legende.ts`, étape 7)
 
 ### Étape 3. Vidéo V1
 - [x] Sons du chrono : `tic`, `tic-aigu`, `ding` (CC0)
@@ -523,10 +539,10 @@ Variables d'environnement (noms seulement) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 - [x] Synchronisation sur les durées réelles (assemblage ffmpeg, silences rognés, volume égalisé, durée mesurée, minutage recalculé)
 
 ### Étapes 5 à 9
-- [ ] 5. Mascotte : [x] concept « Pigeon » choisi, [x] 1ʳᵉ version SVG (`assets/mascotte/pigeon.svg`), [ ] calques et 8 poses, [ ] bouche/volume, [ ] tenues
-- [ ] 6. Images de la carte (code fait le 2026-11-20, à tester avec une clé Mistral valide). **Cascade décidée** : 1. Wikipédia/Wikimedia (licences libres, jamais la réponse) ; 2. Pexels « élargi » (mot-clé précis, puis mot général, puis mot de la catégorie dans `reglages.images`) ; 3. **mascotte dans une pose liée à la catégorie** sur la couleur de la catégorie (pas de « ? »). `npm run images` écrit `sorties/AAAA-MM-JJ/images/` et `images.json` (crédits pour la légende). Poses : provisoirement `pigeon.svg` / `pigeon-casquette.svg` (`video/composants/MascotteDeCategorie.tsx`), vraies poses à l'étape 5. Reste : clé Pexels, test réel, crédits dans la légende (étape 7)
-- [ ] 7. Automatisation (`npm run quotidien`, GitHub Actions, Supabase Storage, Discord ; dépôt GitHub, bot et salon Discord)
-- [ ] 8. Site web du quiz du jour (Next.js, Vercel)
+- [ ] 5. Mascotte : [x] concept « Pigeon » choisi, [x] 1ʳᵉ version SVG (`assets/mascotte/pigeon.svg`), [x] calques et 10 poses (`video/composants/Pigeon.tsx`), [x] bouche/volume (`src/video/volume.ts` : volume par image calculé par ffmpeg dans `preparer-video`, champ `volumes` des audios, lu par `ouvertureBec`), [x] tenues (`config/tenues.ts`, `video/tenues.ts`, dessins dans `video/composants/Accessoires.tsx`, planche « Tenues »)
+- [x] 6. Images de la carte (code fait le 2026-11-20, à tester avec une clé Mistral valide). **Cascade décidée** : 1. Wikipédia/Wikimedia (licences libres, jamais la réponse) ; 2. Pixabay « élargi » (mot-clé précis, puis mot général, puis mot de la catégorie dans `reglages.images`) ; 3. **mascotte dans une pose liée à la catégorie** sur la couleur de la catégorie (pas de « ? »). `npm run images` écrit `sorties/AAAA-MM-JJ/images/` et `images.json` (crédits pour la légende). Poses : `video/composants/MascotteDeCategorie.tsx` choisit une pose et les accessoires de la catégorie (`Pigeon.tsx`). Testé en réel le 2026-11-27 sur le quiz du 2026-11-19 : 10/10 illustrées (5 Wikimedia, 5 Pixabay). Reste : crédits dans la légende (étape 7)
+- [ ] 7. Automatisation : **code fait le 2026-11-28** — `npm run quotidien` (`src/quotidien.ts`) enchaîne collecter → regrouper → generer → images → audio → preparer → rendre → publier, date fixée une fois en heure de Paris (`QUIZ_DATE`), reprise grâce à `sorties/AAAA-MM-JJ/etapes.json` (`--depuis=etape` pour forcer), alerte Discord en cas d'échec, arrêt si le quiz du jour est déjà envoyé. `npm run publier` (`src/publication/`) : images dans le bucket public `images` (URL + crédit dans `questions`), vidéo dans le bucket privé `videos` + lien signé 7 jours, `legende.txt` (accroche, sources, crédits, hashtags de `reglages.publication`), `questions.publie_le` = 08:00 Paris, statut « envoyee » réservé avant l'envoi (pas de doublon), 2 messages Discord (lien, puis légende à copier), purge des vidéos de plus de 7 jours. GitHub Actions : `.github/workflows/quotidien.yml` (05:00 UTC, relance manuelle = tout refaire). Reste (utilisateur) : réactiver Supabase, appliquer `alter table questions add column credit_image` (accord), bot/salon Discord dans `.env` et secrets du dépôt, variable `ADRESSE_SITE`, premier test réel
+- [ ] 8. Site web du quiz du jour (Next.js 16, `site/`) : **code fait le 2026-11-27** — accueil (dernier quiz publié), `/quiz/AAAA-MM-JJ`, `/archives`, jeu dans le navigateur (chrono `reglages.site.dureeChronoSecondes` = 15 s car pas de voix, explication + lien source, score, partage façon Wordle, série et meilleur score en `localStorage`), lecture serveur seulement (`site/lib/donnees.ts`, `server-only`, clé `service_role`, jamais dans le navigateur), pages régénérées toutes les 5 min, `vercel.json` en `cdg1`. Développement sans base : `SITE_EXEMPLE=chemin/quiz.json npm run dev` (ou `SITE_APERCU_NON_PUBLIES=1` pour voir les quiz non publiés). Reste : remplir `questions.publie_le` et l'URL des images hébergées (étape 7) ; colonne `credit_image` à ajouter au schéma (accord requis) ; mascotte animée avec tenues (aujourd'hui `pigeon.svg` fixe) ; projet Vercel (dossier racine `site`, variables `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`), sous-domaine et déploiement (accord requis). Le projet Supabase `quizz-actu` est **en pause** (inactif) au 2026-11-27 : à réactiver depuis le tableau de bord.
 - [ ] 9. Publication TikTok et extensions
 
 ## 13. Idées en plus
@@ -553,7 +569,7 @@ Variables d'environnement (noms seulement) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
   changements de prix et de modèles (noms des modèles dans `config/reglages.ts`).
 - **Flux RSS** : certains médias les suppriment ou les tronquent. Le test quotidien de chaque source va dans le rapport.
 - **Supabase gratuit** : le projet est mis en pause après 7 jours sans activité (le passage quotidien l'évite).
-- **Licences** : musique NCS, police Super Cartoon, crédits Wikimedia et Pexels, à vérifier avant la première publication.
+- **Licences** : musique NCS, police Super Cartoon, crédits Wikimedia et Pixabay, à vérifier avant la première publication.
 - **Étiquette IA TikTok** à activer (voix clonée).
 
 ---
@@ -571,7 +587,7 @@ Tout le reste (code, tests, prompts, montage, site) est fait par l'agent.
 | Enregistrement des ~25 phrases fixes (liste fournie par l'agent) | 4 |
 | Bot Discord de `Other/Appel` : token régénéré (il est en clair dans le code d'Appel) dans `DISCORD_BOT_TOKEN`, salon privé créé pour le quiz et son identifiant dans `DISCORD_SALON_ID` | 7 |
 | Compte GitHub et dépôt privé pour le projet ; accord pour y ajouter les secrets | 7 |
-| Clé Pexels (gratuite) | 6 |
+| Clé Pixabay (gratuite) | 6 |
 | Compte TikTok (nom de la chaîne) | 7 |
 | Accord pour le déploiement Vercel et le sous-domaine du site | 8 |
 
