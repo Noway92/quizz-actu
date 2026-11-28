@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { ACCROCHES, type Accessoire, type Accroche } from "../../config/tenues";
-import { DESSINS, POINTS } from "../../video/composants/Accessoires";
+import { DESSINS, POINTS } from "./AccessoiresSite";
 
 export type PosePigeonSite = "neutre" | "salut" | "reflechit" | "stresse" | "content" | "surpris";
 
