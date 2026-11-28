@@ -13,7 +13,11 @@ export default function Racine({ children }: { children: React.ReactNode }) {
       <body>
         <header className="haut">
           <Link href="/" className="logo">QUIZ ACTU</Link>
-          <Link href="/archives">Archives</Link>
+          <nav className="nav">
+            <Link href="/pigeon">Mon Pigeon</Link>
+            <Link href="/album">Album</Link>
+            <Link href="/archives">Archives</Link>
+          </nav>
         </header>
         <main>{children}</main>
       </body>

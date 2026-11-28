@@ -388,6 +388,7 @@ Un site où l'on retrouve chaque jour les 10 questions de la vidéo et où l'on 
 - **Série de jours joués** et meilleur score, gardés dans le navigateur (`localStorage`) : pas de compte au début.
 - **Mascotte** sur le site, mêmes tenues que dans la vidéo.
 - Plus tard : classement du jour, connexion Google (Supabase Auth, comme les autres sites), notification « le quiz du jour est en ligne ».
+- **Feuille de route dédiée à l'interactivité du site** (identité sans compte, Garde-robe du Pigeon, Boosters « Cartes Scoop » & Album, Duel 1v1 par lien) : voir `docs/plan-site.md`.
 
 ### Règles
 - Le quiz apparaît sur le site **à l'heure de publication de la vidéo**, pas avant : le pipeline enregistre l'heure de mise en ligne

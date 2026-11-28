@@ -31,6 +31,7 @@ export async function PageQuiz({ date }: { date?: string }) {
         couleurs={reglages.couleurs}
         dureeChrono={reglages.site.dureeChronoSecondes}
         dernierQuiz={dates[0] ?? quiz.date}
+        autresDates={dates.filter((d) => d !== quiz.date)}
       />
     </>
   );
