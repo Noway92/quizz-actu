@@ -4,7 +4,7 @@ import { z } from "zod";
 import { reglages } from "../../config/reglages.js";
 import { dossierDuJour } from "../collecte/articles.js";
 import { demanderJson } from "../lib/mistral.js";
-import { chercherSurPexels, chercherSurWikipedia, telecharger, type ImageTrouvee } from "./sources.js";
+import { chercherSurPixabay, chercherSurWikipedia, telecharger, type ImageTrouvee } from "./sources.js";
 import { revelerReponse } from "./regles.js";
 
 interface QuestionQuiz {
@@ -67,8 +67,8 @@ export async function trouverImages(dossier = dossierDuJour()) {
       }
       for (const mot of mots) {
         if (trouvee) break;
-        recherche = `pexels:${mot}`;
-        trouvee = await chercherSurPexels(mot);
+        recherche = `pixabay:${mot}`;
+        trouvee = await chercherSurPixabay(mot);
       }
     } catch (e) {
       console.log(`  q${i + 1} : recherche en échec (${(e as Error).message})`);

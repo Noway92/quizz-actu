@@ -32,7 +32,7 @@ export const reglages = {
     debitVideo: "1500k",
   },
   images: {
-    // Dernier mot-clé Pexels essayé quand ni le sujet ni son mot général n'ont donné de photo.
+    // Dernier mot-clé Pixabay essayé quand ni le sujet ni son mot général n'ont donné de photo.
     motCleCategorie: { france: "france", monde: "world", sport: "sport", tech: "technology", culture: "culture", insolite: "curiosity", economie: "finance" } as Record<string, string>,
   },
   couleurs: {

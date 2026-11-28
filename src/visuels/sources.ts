@@ -2,7 +2,7 @@ import { licenceAcceptee, licenceExigeCredit, sansBalises, titrePertinent } from
 
 export interface ImageTrouvee {
   url: string;
-  source: "wikimedia" | "pexels";
+  source: "wikimedia" | "pixabay";
   titre: string;
   auteur: string;
   licence: string;
@@ -70,25 +70,28 @@ export async function chercherSurWikipedia(entite: string, langue: "fr" | "en" =
   return null;
 }
 
-interface ReponsePexels {
-  photos?: { url: string; photographer: string; alt?: string; width: number; src: { large2x: string; large: string } }[];
+interface ReponsePixabay {
+  hits?: { pageURL: string; tags: string; user: string; imageWidth: number; largeImageURL: string }[];
 }
 
-export async function chercherSurPexels(motsCle: string): Promise<ImageTrouvee | null> {
-  const cle = (process.env.PEXELS_CLE_API ?? "").trim();
+export async function chercherSurPixabay(motsCle: string): Promise<ImageTrouvee | null> {
+  const cle = (process.env.PIXABAY_CLE_API_KEY ?? "").trim();
   if (!cle || !motsCle.trim()) return null;
-  const p = new URLSearchParams({ query: motsCle, orientation: "landscape", per_page: "5", locale: "fr-FR" });
-  const res = await json<ReponsePexels>(`https://api.pexels.com/v1/search?${p}`, { Authorization: cle });
-  const photo = res.photos?.find((x) => x.width >= LARGEUR_MIN);
+  const p = new URLSearchParams({
+    key: cle, q: motsCle.slice(0, 100), lang: "en", image_type: "photo", orientation: "horizontal",
+    safesearch: "true", min_width: String(LARGEUR_MIN), per_page: "5",
+  });
+  const res = await json<ReponsePixabay>(`https://pixabay.com/api/?${p}`);
+  const photo = res.hits?.find((x) => x.imageWidth >= LARGEUR_MIN);
   if (!photo) return null;
   return {
-    url: photo.src.large,
-    source: "pexels",
-    titre: photo.alt ?? motsCle,
-    auteur: photo.photographer,
-    licence: "Licence Pexels",
-    pageUrl: photo.url,
-    credit: `Photo : ${photo.photographer}, Pexels`,
+    url: photo.largeImageURL,
+    source: "pixabay",
+    titre: photo.tags.split(",").slice(0, 3).map((t) => t.trim()).filter(Boolean).join(", ") || motsCle,
+    auteur: photo.user,
+    licence: "Licence Pixabay",
+    pageUrl: photo.pageURL,
+    credit: `Photo : ${photo.user}, Pixabay`,
   };
 }
 
