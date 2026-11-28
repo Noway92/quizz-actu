@@ -81,9 +81,12 @@ export async function collecterTout(): Promise<{ articles: Article[]; rapport: R
   return { articles: dedoublonner(filtrerRecents(brut)), rapport };
 }
 
-export const dossierDuJour = (date = new Date()) => join("sorties", date.toISOString().slice(0, 10));
+// QUIZ_DATE est fixée une fois par `quotidien.ts` (en heure de Paris) pour que toutes les étapes écrivent dans le même dossier.
+export const dateDuQuiz = (date?: Date) => (date ? date.toISOString().slice(0, 10) : process.env.QUIZ_DATE ?? new Date().toISOString().slice(0, 10));
 
-export async function ecrireSortie(nom: string, donnees: unknown, date = new Date()) {
+export const dossierDuJour = (date?: Date) => join("sorties", dateDuQuiz(date));
+
+export async function ecrireSortie(nom: string, donnees: unknown, date?: Date) {
   const dossier = dossierDuJour(date);
   await mkdir(dossier, { recursive: true });
   await writeFile(join(dossier, nom), JSON.stringify(donnees, null, 2), "utf8");

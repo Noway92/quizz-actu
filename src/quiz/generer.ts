@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { reglages } from "../../config/reglages.js";
-import { dossierDuJour, ecrireSortie } from "../collecte/articles.js";
+import { dateDuQuiz, dossierDuJour, ecrireSortie } from "../collecte/articles.js";
 import { consommationDuJour } from "../lib/mistral.js";
 import { enParallele } from "../lib/parallele.js";
 import { ordonnerQuiz } from "./composition.js";
@@ -11,7 +11,7 @@ import { chargerCandidats, enregistrerQuiz, type QuestionFinale } from "./stocka
 
 const sansBase = process.argv.includes("--sans-base");
 const forcer = process.argv.includes("--forcer");
-const date = new Date().toISOString().slice(0, 10);
+const date = dateDuQuiz();
 const fichierQuiz = join(dossierDuJour(), "quiz.json");
 
 if (existsSync(fichierQuiz) && !forcer) {

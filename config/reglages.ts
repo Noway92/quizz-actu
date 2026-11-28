@@ -35,6 +35,17 @@ export const reglages = {
     // Dernier mot-clé Pixabay essayé quand ni le sujet ni son mot général n'ont donné de photo.
     motCleCategorie: { france: "france", monde: "world", sport: "sport", tech: "technology", culture: "culture", insolite: "curiosity", economie: "finance" } as Record<string, string>,
   },
+  publication: {
+    bucketVideos: "videos",
+    bucketImages: "images",
+    joursConservationVideos: 7,
+    dureeLienSecondes: 7 * 24 * 3600,
+    // Heure (Paris) à partir de laquelle le quiz apparaît sur le site : celle de la publication TikTok prévue.
+    heureMiseEnLigne: "08:00",
+    hashtags: ["#quiz", "#actu", "#quizactu", "#culturegenerale", "#apprendresurtiktok"],
+    hashtagsCategorie: { france: "#france", monde: "#international", sport: "#sport", tech: "#tech", culture: "#culture", insolite: "#insolite", economie: "#economie" } as Record<string, string>,
+    longueurMaxLegende: 2200,
+  },
   site: {
     // Sur le site, personne ne lit la question à voix haute : le joueur a besoin de plus de temps que dans la vidéo.
     dureeChronoSecondes: 15,

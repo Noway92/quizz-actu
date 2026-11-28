@@ -55,6 +55,7 @@ create table if not exists questions (
   date_utilisation date,
   publie_le timestamptz
 );
+alter table questions add column if not exists credit_image text;
 
 alter table articles enable row level security;
 alter table sujets enable row level security;

@@ -14,7 +14,10 @@
     "preparer-video": "tsx src/video/preparer.ts",
     "rendre": "tsx src/video/rendre.ts",
     "apercu": "remotion studio video/index.tsx --public-dir=video/public",
-    "phrases": "tsx src/voix/lister-phrases.ts"
+    "phrases": "tsx src/voix/lister-phrases.ts",
+    "publier": "tsx --env-file=.env src/publication/publier.ts",
+    "quotidien": "tsx --env-file=.env src/quotidien.ts",
+    "quotidien:ci": "tsx src/quotidien.ts"
   },
   "dependencies": {
     "@mistralai/mistralai": "^3.5.0",
