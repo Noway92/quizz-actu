@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 2048" width="2048" height="2048">
+  <defs>
+    <clipPath id="clip-corps-casquette">
+      <path d="M960 380 C1180 380 1320 520 1330 760 C1340 900 1345 1050 1340 1180 C1335 1400 1230 1560 960 1565 C720 1570 600 1450 600 1250 C600 1150 590 1050 585 950 C575 600 720 380 960 380 Z"/>
+    </clipPath>
+  </defs>
+
+  <g id="pigeon" stroke="#0E1A3D" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+
+    <g id="pattes">
+      <g id="patte-gauche" transform="translate(139 50) scale(1.5)" stroke-width="9.5">
+        <path d="M450 980 L498 980 L494 1072 C520 1085 528 1118 500 1140 C470 1160 428 1158 402 1138 C380 1150 350 1150 330 1134 C305 1140 285 1125 295 1105 C320 1070 400 1062 446 1068 Z" fill="#F08A7F"/>
+        <path d="M478 984 L494 984 L492 1066 L476 1066 Z M300 1118 C330 1128 370 1132 402 1126 C440 1146 480 1144 508 1124 C506 1134 500 1140 500 1140 C470 1160 428 1158 402 1138 C380 1150 350 1150 330 1134 C312 1138 300 1130 300 1118 Z" fill="#D0645A" stroke="none"/>
+        <path d="M330 1134 C342 1114 362 1100 386 1092 M402 1138 C408 1116 424 1100 446 1092" fill="none" stroke-width="6"/>
+      </g>
+      <g id="patte-droite" transform="translate(55 35) scale(1.5)" stroke-width="9.5">
+        <path d="M658 990 L708 990 L708 1066 C760 1060 840 1070 870 1100 C885 1122 868 1140 845 1134 C825 1150 795 1150 775 1138 C750 1158 705 1158 680 1138 C655 1118 652 1090 662 1070 Z" fill="#F08A7F"/>
+        <path d="M690 994 L704 994 L704 1064 L690 1064 Z M666 1112 C700 1132 740 1132 775 1124 C805 1134 845 1130 876 1116 C876 1128 866 1138 845 1134 C825 1150 795 1150 775 1138 C750 1158 705 1158 680 1138 C670 1130 666 1122 666 1112 Z" fill="#D0645A" stroke="none"/>
+        <path d="M775 1138 C770 1116 756 1100 736 1092 M845 1134 C832 1114 812 1100 790 1092" fill="none" stroke-width="6"/>
+      </g>
+    </g>
+
+    <g id="aile-droite-dos">
+      <path d="M1300 1250 C1380 1200 1480 1170 1560 1190 C1570 1220 1540 1245 1510 1255 C1555 1265 1560 1290 1530 1310 C1480 1320 1420 1320 1350 1330 Z" fill="#9DB3CF"/>
+    </g>
+
+    <g id="corps">
+      <path id="corps-forme" d="M960 380 C1180 380 1320 520 1330 760 C1340 900 1345 1050 1340 1180 C1335 1400 1230 1560 960 1565 C720 1570 600 1450 600 1250 C600 1150 590 1050 585 950 C575 600 720 380 960 380 Z" fill="#B7C9DC"/>
+      <g clip-path="url(#clip-corps-casquette)" stroke="none">
+        <path d="M560 1150 C570 1380 700 1540 900 1580 C1000 1590 1100 1580 1100 1560 C940 1540 720 1440 660 1200 Z" fill="#9DB3CF"/>
+      </g>
+      <path d="M960 380 C1180 380 1320 520 1330 760 C1340 900 1345 1050 1340 1180 C1335 1400 1230 1560 960 1565 C720 1570 600 1450 600 1250 C600 1150 590 1050 585 950 C575 600 720 380 960 380 Z" fill="none"/>
+      <path id="plumes-poitrine" d="M745 1030 C752 1070 795 1080 815 1047 C825 1090 875 1087 892 1047 C915 1087 975 1077 1008 1033" fill="none" stroke-width="12"/>
+    </g>
+
+    <g id="journal">
+      <g transform="rotate(30 1440 1130)">
+        <rect x="1375" y="985" width="140" height="290" rx="12" fill="#EEF2F6"/>
+        <ellipse cx="1445" cy="985" rx="70" ry="26" fill="#F8FAFC"/>
+        <path d="M1445 985 m-34 0 a34 12 0 1 1 58 6 a18 7 0 1 1 -26 -4" fill="none" stroke-width="8"/>
+        <path d="M1400 1050 L1490 1050 M1400 1085 L1490 1085 M1400 1120 L1490 1120 M1400 1155 L1490 1155 M1400 1190 L1490 1190" fill="none" stroke="#8D98A6" stroke-width="12"/>
+      </g>
+    </g>
+
+    <g id="sacoche">
+      <path id="anse" d="M1090 1300 C1100 1100 1200 960 1290 990 C1360 1020 1390 1130 1400 1260" fill="none" stroke-width="54"/>
+      <path d="M1090 1300 C1100 1100 1200 960 1290 990 C1360 1020 1390 1130 1400 1260" fill="none" stroke="#F08A7F" stroke-width="26"/>
+      <path id="soufflet" d="M1478 1246 L1540 1232 C1560 1230 1572 1242 1570 1262 L1556 1452 C1553 1472 1536 1480 1500 1482 Z" fill="#D86A60"/>
+      <path id="sac-corps" d="M1065 1300 L1480 1245 C1505 1243 1518 1260 1516 1285 L1500 1480 C1497 1505 1478 1518 1455 1522 L1120 1572 C1095 1575 1080 1560 1078 1535 Z" fill="#F08A7F"/>
+      <path d="M1098 1530 L1460 1480" fill="none" stroke="#FFC2BB" stroke-width="6" stroke-dasharray="18 14"/>
+      <path id="rabat" d="M1060 1295 L1482 1240 C1508 1238 1520 1255 1518 1280 L1510 1392 C1400 1420 1200 1440 1074 1448 Z" fill="#E77A6F"/>
+      <path d="M1088 1318 L1480 1266 M1090 1424 C1210 1418 1390 1398 1494 1372" fill="none" stroke="#FFC2BB" stroke-width="6" stroke-dasharray="18 14"/>
+      <path d="M1100 1340 C1180 1330 1260 1320 1330 1312" fill="none" stroke="#F7A49C" stroke-width="16"/>
+      <g id="boucle">
+        <rect x="1308" y="1360" width="50" height="110" rx="8" fill="#D86A60"/>
+        <rect x="1294" y="1400" width="78" height="58" rx="10" fill="#E9EDF2"/>
+        <rect x="1314" y="1416" width="38" height="26" rx="5" fill="#D86A60" stroke-width="9"/>
+      </g>
+    </g>
+
+    <g id="bras-avant-droit">
+      <path d="M1175 1100 C1120 1085 1060 1120 1010 1150 C975 1150 955 1172 968 1195 C945 1210 948 1240 975 1248 C968 1272 995 1290 1025 1282 C1050 1300 1080 1302 1105 1302 C1185 1300 1265 1260 1290 1190 C1280 1140 1230 1110 1175 1100 Z" fill="#B7C9DC"/>
+      <path d="M1105 1302 C1185 1300 1265 1260 1290 1190 C1250 1230 1180 1260 1100 1265 Z" fill="#9DB3CF" stroke="none"/>
+      <path d="M968 1195 C992 1190 1014 1190 1036 1196 M975 1248 C996 1240 1018 1236 1040 1238" fill="none" stroke-width="10"/>
+    </g>
+
+    <g id="tete">
+      <g id="casquette">
+        <path id="calotte" d="M700 480 C680 320 800 205 965 198 C1125 192 1265 262 1322 385 C1350 445 1345 525 1310 575 C1180 545 900 525 720 525 Z" fill="#F08A7F"/>
+        <path d="M1200 420 C1250 460 1285 520 1300 570" fill="none" stroke="#D0584E" stroke-width="10"/>
+        <path id="visiere" d="M600 525 C610 475 700 455 820 460 C930 465 1000 480 1045 500 C1005 545 865 570 745 570 C655 570 600 555 600 525 Z" fill="#E0655B"/>
+        <circle id="badge" cx="955" cy="340" r="100" fill="#F59A92"/>
+        <text x="955" y="358" text-anchor="middle" font-family="'Arial Black','Roboto',Impact,sans-serif" font-weight="900" font-size="58" fill="#0E1A3D" stroke="none" textLength="150" lengthAdjust="spacingAndGlyphs">PRESSE</text>
+        <circle id="bouton" cx="1250" cy="530" r="30" fill="#F59A92"/>
+      </g>
+      <g id="oeil-gauche">
+        <ellipse cx="715" cy="700" rx="80" ry="94" transform="rotate(-14 715 700)" fill="#FFFFFF"/>
+        <g class="pupille" stroke="none">
+          <ellipse cx="736" cy="690" rx="42" ry="54" fill="#0E1A3D"/>
+          <circle cx="741" cy="668" r="13" fill="#FFD21F"/>
+        </g>
+      </g>
+      <g id="oeil-droit">
+        <ellipse cx="1015" cy="725" rx="100" ry="114" fill="#FFFFFF"/>
+        <g class="pupille" stroke="none">
+          <ellipse cx="1027" cy="705" rx="56" ry="68" fill="#0E1A3D"/>
+          <circle cx="1005" cy="680" r="15" fill="#FFD21F"/>
+        </g>
+      </g>
+      <g id="bec">
+        <path id="bec-haut" d="M713 800 C738 747 810 723 845 747 C856 795 828 841 775 847 C742 837 724 821 713 800 Z" fill="#FFC81A"/>
+        <path id="bec-bas" d="M728 810 C760 817 810 805 836 783" fill="none" stroke-width="9"/>
+      </g>
+    </g>
+
+    <g id="aile-gauche-main">
+      <path d="M640 1225 C500 1205 420 1115 440 1015 C460 915 560 855 660 825 C712 805 748 835 722 875 C702 905 692 922 707 937 C655 937 628 960 643 977 C603 992 592 1018 617 1033 C582 1062 592 1102 622 1122 C700 1165 692 1205 640 1225 Z" fill="#B7C9DC"/>
+      <path d="M470 1130 C520 1200 600 1225 640 1225 C600 1180 530 1160 480 1080 Z" fill="#9DB3CF" stroke="none"/>
+      <path d="M707 937 C672 944 642 954 612 962 M643 977 C620 990 600 1000 578 1006 M617 1033 C600 1046 584 1056 562 1062" fill="none" stroke-width="10"/>
+    </g>
+
+    <g id="accroches" stroke="none" fill="none">
+      <circle id="accroche-tete" cx="980" cy="250" r="8"/>
+      <circle id="accroche-cou" cx="900" cy="980" r="8"/>
+      <circle id="accroche-torse" cx="900" cy="1200" r="8"/>
+      <circle id="accroche-mainGauche" cx="700" cy="890" r="8"/>
+      <circle id="accroche-mainDroite" cx="1010" cy="1210" r="8"/>
+      <circle id="accroche-dos" cx="1300" cy="1100" r="8"/>
+    </g>
+  </g>
+</svg>

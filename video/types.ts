@@ -1,7 +1,14 @@
 export type Audio = {
   fichier: string;
   duree: number;
+  volumes?: number[];
 }
+
+// Ouverture du bec à l'image `frame` d'un audio commencé à `debut` (undefined hors de l'audio).
+export const ouvertureBec = (audio: Audio, debut: number, frame: number) => {
+  const i = frame - debut;
+  return audio.volumes && i >= 0 && i < audio.volumes.length ? audio.volumes[i] : undefined;
+};
 
 export type QuestionVideo = {
   question: string;

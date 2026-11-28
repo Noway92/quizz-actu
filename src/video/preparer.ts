@@ -4,6 +4,8 @@ import { reglages } from "../../config/reglages.js";
 import { dossierDuJour } from "../collecte/articles.js";
 import type { DonneesVideo } from "../../video/types.js";
 import type { PlanAudio } from "../voix/audio-quiz.js";
+import { FPS } from "../../video/minutage.js";
+import { volumesDuFichier } from "./volume.js";
 
 export const DOSSIER_PUBLIC = "video/public";
 
@@ -22,7 +24,11 @@ export async function preparerVideo(dossier = dossierDuJour()): Promise<DonneesV
   await cp(join(dossier, "images"), join(DOSSIER_PUBLIC, "images"), { recursive: true }).catch(() => undefined);
   await cp(join(dossier, "audio"), join(DOSSIER_PUBLIC, "audio"), { recursive: true, filter: (s) => !s.endsWith("plan.json") });
 
-  const audio = (a: { fichier: string; duree: number }) => ({ fichier: `audio/${a.fichier}`, duree: a.duree });
+  const audio = (a: { fichier: string; duree: number }) => ({
+    fichier: `audio/${a.fichier}`,
+    duree: a.duree,
+    volumes: volumesDuFichier(join(dossier, "audio", a.fichier), FPS),
+  });
   const donnees: DonneesVideo = {
     date: quiz.date,
     couleurs: { ...reglages.couleurs },

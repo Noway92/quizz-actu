@@ -23,11 +23,11 @@ export const Quiz = (donnees: DonneesVideo) => {
       </Sequence>
       {donnees.questions.map((q, i) => (
         <Sequence key={i} from={m.questions[i].debut} durationInFrames={m.questions[i].duree}>
-          <Question q={q} m={m.questions[i]} index={i} couleur={donnees.couleurs[q.categorie] ?? COULEUR_ACCUEIL} dureeChrono={donnees.dureeChrono} />
+          <Question q={q} m={m.questions[i]} index={i} couleur={donnees.couleurs[q.categorie] ?? COULEUR_ACCUEIL} dureeChrono={donnees.dureeChrono} date={donnees.date} />
         </Sequence>
       ))}
       <Sequence from={m.outro.debut} durationInFrames={m.outro.duree}>
-        <Outro couleur={COULEUR_ACCUEIL} audio={donnees.audioOutro} />
+        <Outro date={donnees.date} couleur={COULEUR_ACCUEIL} audio={donnees.audioOutro} />
       </Sequence>
     </>
   );

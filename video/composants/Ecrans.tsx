@@ -3,7 +3,15 @@ import { MARGE_GAUCHE, LARGEUR_UTILE, POLICE } from "../theme";
 import { FondCarte } from "./Fond";
 import { ENCRE } from "../styles-carte";
 import { Mascotte } from "./Mascotte";
-import type { Audio as AudioDonnee } from "../types";
+import { choisirTenue } from "../tenues";
+import { ouvertureBec, type Audio as AudioDonnee } from "../types";
+
+const DEBUT_VOIX = 4;
+
+const MascotteAccueil = ({ date, audio }: { date: string; audio: AudioDonnee }) => {
+  const frame = useCurrentFrame();
+  return <Mascotte x={MARGE_GAUCHE + 280} y={1000} taille={320} etat="salut" ouverture={ouvertureBec(audio, DEBUT_VOIX, frame)} tenue={choisirTenue(date)} />;
+};
 
 const dateLongue = (iso: string) => {
   const mois = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -36,19 +44,19 @@ export const Intro = ({ date, couleur, audio }: { date: string; couleur: string;
   <>
     <FondCarte />
     <Titre ligne1="QUIZ ACTU" ligne2={dateLongue(date)} ligne3="10 questions. Tu fais combien ?" />
-    <Mascotte x={MARGE_GAUCHE + 280} y={1000} taille={320} etat="content" />
-    <Sequence from={4} layout="none">
+    <MascotteAccueil date={date} audio={audio} />
+    <Sequence from={DEBUT_VOIX} layout="none">
       <Audio src={staticFile(audio.fichier)} />
     </Sequence>
   </>
 );
 
-export const Outro = ({ couleur, audio }: { couleur: string; audio: AudioDonnee }) => (
+export const Outro = ({ date, couleur, audio }: { date: string; couleur: string; audio: AudioDonnee }) => (
   <>
     <FondCarte />
     <Titre ligne1="TON SCORE ?" ligne2="Dis-le en commentaire" ligne3="Rendez-vous demain !" />
-    <Mascotte x={MARGE_GAUCHE + 280} y={1000} taille={320} etat="content" />
-    <Sequence from={4} layout="none">
+    <MascotteAccueil date={date} audio={audio} />
+    <Sequence from={DEBUT_VOIX} layout="none">
       <Audio src={staticFile(audio.fichier)} />
     </Sequence>
   </>
