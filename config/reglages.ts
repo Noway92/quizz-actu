@@ -35,6 +35,10 @@ export const reglages = {
     // Dernier mot-clé Pixabay essayé quand ni le sujet ni son mot général n'ont donné de photo.
     motCleCategorie: { france: "france", monde: "world", sport: "sport", tech: "technology", culture: "culture", insolite: "curiosity", economie: "finance" } as Record<string, string>,
   },
+  site: {
+    // Sur le site, personne ne lit la question à voix haute : le joueur a besoin de plus de temps que dans la vidéo.
+    dureeChronoSecondes: 15,
+  },
   couleurs: {
     france: "#2563eb",
     monde: "#f97316",
