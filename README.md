@@ -3,7 +3,7 @@
 Génération automatique, chaque jour, d'une vidéo TikTok de quiz sur l'actualité :
 10 questions à 4 choix, voix clonée, mascotte animée, fond lié à chaque question, chrono visuel et sonore.
 
-Feuille de route et décisions : [`docs/plan.md`](docs/plan.md).
+Feuille de route et décisions : [`docs/plan-tiktok.md`](docs/plan-tiktok.md) (V1), puis [`docs/plan-tiktok-v2.md`](docs/plan-tiktok-v2.md) (vidéo) et [`docs/plan-site-v2.md`](docs/plan-site-v2.md) (site).
 
 ## Principe
 1. Collecte des flux RSS de plusieurs médias (dernières 24 h).

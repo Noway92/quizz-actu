@@ -1,6 +1,10 @@
-# Plan du site web : Quiz Actu (`site/`)
+# Plan du site web : Quiz Actu (`site/`) — V1 (Phases 1 à 3 terminées)
 
-Feuille de route dédiée à l'évolution du site Next.js (`site/`), en complément du plan principal (`docs/plan.md`, § 9 bis).
+> **Statut : V1 terminée (archive de référence).**
+> Les phases 1 (Profil local + Garde-robe), 2 (Duel par lien) et 3 (Boosters & Album) décrites ici sont **déjà implémentées**.
+> **La suite (refonte UX/UI, cartes style TCG, modes de jeu, PWA et déploiement) est désormais suivie dans [`docs/plan-site-v2.md`](plan-site-v2.md).**
+
+Feuille de route dédiée à l'évolution du site Next.js (`site/`), en complément du plan principal (`docs/plan-tiktok.md`, § 9 bis).
 
 Objectif : transformer le quiz quotidien en **rendez-vous interactif** qui donne envie de revenir chaque jour et de partager, tout en restant **100 % jouable sans compte** en V1.
 

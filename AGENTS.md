@@ -1,6 +1,7 @@
 # Quiz Actu
 
-Générateur quotidien de vidéos TikTok de quiz d'actualité. Feuille de route, décisions et structure cible : `docs/plan.md`
+Générateur quotidien de vidéos TikTok de quiz d'actualité. Feuille de route, décisions et structure cible : `docs/plan-tiktok.md`
+(V1, terminée), puis `docs/plan-tiktok-v2.md` (vidéo) et `docs/plan-site-v2.md` (site) pour ce qui reste à faire
 (à lire avant toute modification, et à tenir à jour).
 
 ## Conventions

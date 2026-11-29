@@ -1,4 +1,8 @@
-# Plan du projet : Quiz Actu (TikTok automatisé)
+# Plan du projet : Quiz Actu (TikTok automatisé) — V1 (Socle terminé)
+
+> **Statut : V1 terminée (archive de référence).**
+> Ce document conserve l'architecture, les décisions, les coûts et les pièges découverts lors de la construction du socle V1.
+> **Toutes les tâches restantes et les nouvelles améliorations vidéo/production sont désormais suivies dans [`docs/plan-tiktok-v2.md`](plan-tiktok-v2.md).**
 
 Objectif : chaque jour, sans intervention, produire une vidéo TikTok verticale (1080x1920) de **10 questions à 4 choix** sur
 l'actualité des dernières 24 h. Elle est lue par ma voix clonée, avec une mascotte animée, un fond lié
@@ -134,7 +138,7 @@ Parades contre les erreurs :
 
 ### `Site-internet/` (conventions reprises)
 - Code, messages et noms en **français**, commentaires rares (seulement le « pourquoi »).
-- `AGENTS.md` qui liste les pièges propres à chaque source, et `docs/plan.md` comme feuille de route.
+- `AGENTS.md` qui liste les pièges propres à chaque source, et `docs/plan-tiktok.md` comme feuille de route.
 - Un `lib/http.ts` commun (repris de `manga-reader`) : User-Agent, délai maximal, nouvelles tentatives, pause minimale par site, `Retry-After`.
 - Sources configurées dans un fichier de config, jamais en dur dans le code.
 - Tests **sans réseau** sur des flux et pages sauvegardés (`tests/fixtures/`), avec Vitest.
@@ -416,7 +420,7 @@ Un site où l'on retrouve chaque jour les 10 questions de la vidéo et où l'on 
 Quiz-Actu/
   AGENTS.md  README.md  .gitignore  .env.example
   .github/workflows/quotidien.yml   cron GitHub Actions (étape 7) ; clés dans les secrets du dépôt
-  docs/plan.md
+  docs/plan-tiktok.md
   config/
     sources.ts            flux RSS, catégorie et poids de chaque source
     reglages.ts           nombre de questions, durée du chrono, voix, couleurs
