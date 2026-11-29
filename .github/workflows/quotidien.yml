@@ -4,7 +4,7 @@ on:
   schedule:
     # 05:00 UTC = 6 h à Paris l'hiver, 7 h l'été : la vidéo est prête avant la mise en ligne de 8 h.
     - cron: "0 5 * * *"
-  # Relancer = tout refaire (le runner repart de zéro) ; la reprise étape par étape se fait en local avec npm run quotidien.
+  # Relancer = reprendre là où ça a planté (sorties/ du jour restaurées depuis le cache) ; --depuis=<étape> reste possible en local.
   workflow_dispatch:
 
 concurrency:
@@ -37,6 +37,19 @@ jobs:
       - name: Navigateur de rendu Remotion
         run: npx remotion browser ensure
 
+      # Reprise après échec : on récupère sorties/ du dernier run du jour (même date de Paris que le script),
+      # le pipeline saute alors les étapes déjà faites (etapes.json). video.mp4 est inclus : sans lui, « publier » échouerait.
+      - name: Date du quiz
+        id: date
+        run: echo "jour=$(TZ=Europe/Paris date +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Restaurer les sorties du jour
+        uses: actions/cache/restore@v4
+        with:
+          path: sorties/${{ steps.date.outputs.jour }}
+          key: sorties-${{ steps.date.outputs.jour }}-${{ github.run_id }}
+          restore-keys: sorties-${{ steps.date.outputs.jour }}-
+
       - name: Pipeline
         run: npm run quotidien:ci
         env:
@@ -48,6 +61,13 @@ jobs:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_SALON_ID: ${{ secrets.DISCORD_SALON_ID }}
           ADRESSE_SITE: ${{ vars.ADRESSE_SITE }}
+
+      - name: Sauvegarder les sorties du jour
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: sorties/${{ steps.date.outputs.jour }}
+          key: sorties-${{ steps.date.outputs.jour }}-${{ github.run_id }}
 
       # Pour comprendre un échec : quiz, images, audio et journal des étapes (aucune clé dedans).
       - name: Sorties du jour
