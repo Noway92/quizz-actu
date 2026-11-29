@@ -48,6 +48,8 @@ export const reglages = {
     hashtags: ["#quiz", "#actu", "#quizactu", "#culturegenerale", "#apprendresurtiktok"],
     hashtagsCategorie: { france: "#france", monde: "#international", sport: "#sport", tech: "#tech", culture: "#culture", insolite: "#insolite", economie: "#economie" } as Record<string, string>,
     longueurMaxLegende: 2200,
+    // false : la légende Discord/TikTok ne cite ni les sources ni les crédits des images (les crédits restent sur le site). true pour les remettre.
+    legendeAvecSources: false,
   },
   site: {
     // Sur le site, personne ne lit la question à voix haute : le joueur a besoin de plus de temps que dans la vidéo.

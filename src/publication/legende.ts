@@ -20,16 +20,16 @@ export function construireLegende(
   questions: QuestionLegende[],
   credits: (string | null | undefined)[],
   adresseSite?: string,
+  avecSources: boolean = reglages.publication.legendeAvecSources,
 ): string {
   const { hashtags, hashtagsCategorie, longueurMaxLegende } = reglages.publication;
   const tags = uniques([...hashtags, ...questions.map((q) => hashtagsCategorie[q.categorie])]).join(" ");
   const tete = [
-    `Quiz Actu du ${dateLongue(date)} : ${questions.length} questions sur l'actu. Tu fais combien ? 🧠`,
-    "Écris ton score en commentaire 👇",
+    `Quiz Actu du ${dateLongue(date)} : alors, ça te fait combien sur ${questions.length} ?`,
     adresseSite ? `Rejoue le quiz : ${adresseSite}` : null,
   ].filter(Boolean).join("\n");
-  const sources = uniques(questions.flatMap((q) => (q.sources ?? []).map((s) => s.source)));
-  const images = uniques(credits);
+  const sources = avecSources ? uniques(questions.flatMap((q) => (q.sources ?? []).map((s) => s.source))) : [];
+  const images = avecSources ? uniques(credits) : [];
 
   const assembler = (listeImages: string[]) =>
     [tete, sources.length ? `Sources : ${sources.join(", ")}` : null, listeImages.length ? `Images : ${listeImages.join(" · ")}` : null, tags]

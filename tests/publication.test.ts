@@ -10,18 +10,24 @@ const questions = [
 ];
 
 describe("construireLegende", () => {
-  it("contient l'accroche, les sources sans doublon, les crédits et les hashtags", () => {
+  it("contient l'accroche et les hashtags, sans sources ni crédits par défaut", () => {
     const l = construireLegende("2026-11-28", questions, ["Jean, CC BY 4.0, via Wikimedia Commons", null, "Photo : Ana, Pixabay"], "https://quiz.exemple.fr");
-    expect(l).toContain("Quiz Actu du 28 novembre 2026 : 2 questions");
+    expect(l).toContain("Quiz Actu du 28 novembre 2026 : alors, ça te fait combien sur 2 ?");
     expect(l).toContain("Rejoue le quiz : https://quiz.exemple.fr");
+    expect(l).not.toContain("Sources :");
+    expect(l).not.toContain("Images :");
+    expect(l).toMatch(/#quiz .*#sport.*#france/);
+  });
+
+  it("peut inclure les sources sans doublon et les crédits", () => {
+    const l = construireLegende("2026-11-28", questions, ["Jean, CC BY 4.0, via Wikimedia Commons", null, "Photo : Ana, Pixabay"], "https://quiz.exemple.fr", true);
     expect(l).toContain("Sources : L'Équipe, Le Monde");
     expect(l).toContain("Images : Jean, CC BY 4.0, via Wikimedia Commons · Photo : Ana, Pixabay");
-    expect(l).toMatch(/#quiz .*#sport.*#france/);
   });
 
   it("raccourcit les crédits plutôt que de dépasser la limite de TikTok", () => {
     const credits = Array.from({ length: 80 }, (_, i) => `Auteur ${i} avec un très long nom, CC BY-SA 4.0, via Wikimedia Commons`);
-    const l = construireLegende("2026-11-28", questions, credits);
+    const l = construireLegende("2026-11-28", questions, credits, undefined, true);
     expect(l.length).toBeLessThanOrEqual(2200);
     expect(l).toMatch(/\+ \d+ autres crédits sur le site/);
     expect(l).toContain("#quiz");
