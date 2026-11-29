@@ -194,7 +194,7 @@ export function Vestiaire() {
   return (
     <div className="pile">
       <div className="vestiaire-grille">
-        {/* Cabine d'essayage 2.5D interactive */}
+        {/* Cabine d'essayage 2.5D interactive mise en valeur */}
         <section className="carte centre cabine-colonne">
           <div
             className="cabine-scene"
@@ -215,9 +215,9 @@ export function Vestiaire() {
               <div className="cabine-rayons" aria-hidden="true" />
               <div className="cabine-lumiere" aria-hidden="true" />
               <div className="cabine-pigeon-couche">
-                <PigeonSite pose={poseAffichee} taille={220} accessoires={accessoiresAffiches} className="mascotte-25d" />
+                <PigeonSite pose={poseAffichee} taille={240} accessoires={accessoiresAffiches} className="mascotte-25d" />
               </div>
-              <span className="cabine-indice">2.5D · Bouge ou clique !</span>
+              <span className="cabine-indice">2.5D · Incline ou clique</span>
             </div>
           </div>
 
@@ -233,7 +233,20 @@ export function Vestiaire() {
             </div>
           ) : null}
 
-          <p className="badge-profil">{gradeDuJoueur(profil)}</p>
+          <div className="poses-ligne" aria-label="Choisir une pose">
+            {POSES.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={`puce ${pose === p.id ? "actif" : ""}`}
+                onClick={() => setPose(p.id)}
+              >
+                {p.nom}
+              </button>
+            ))}
+          </div>
+
+          <p className="badge-profil">{profil.pseudo} · {gradeDuJoueur(profil)}</p>
 
           <form onSubmit={enregistrerPseudo} className="formulaire-ligne">
             <label htmlFor="pseudo" className="sr-only">Ton pseudo</label>
@@ -247,22 +260,9 @@ export function Vestiaire() {
               className="champ"
             />
             <button type="submit" className="bouton-secondaire">
-              {pseudoSauve ? "Enregistré !" : "Changer"}
+              {pseudoSauve ? "✓ OK" : "Renommer"}
             </button>
           </form>
-
-          <div className="poses-ligne">
-            {POSES.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`puce ${pose === p.id ? "actif" : ""}`}
-                onClick={() => setPose(p.id)}
-              >
-                {p.nom}
-              </button>
-            ))}
-          </div>
 
           <div className="stats-grille">
             <div className="stat-boite">
@@ -284,18 +284,16 @@ export function Vestiaire() {
           </div>
         </section>
 
-        {/* Garde-robe illustrée avec miniatures SVG et onglets */}
+        {/* Garde-robe illustrée épurée */}
         <section className="carte garde-robe-colonne">
           <div className="garde-robe-entete">
-            <div>
-              <h2>Garde-robe</h2>
-              <p className="petit">
-                {profil.accessoiresDebloques.length}/{REGLES_ACCESSOIRES.length} débloqués · Clique sur un objet verrouillé pour l&apos;essayer !
-              </p>
-            </div>
+            <h2>Garde-robe</h2>
+            <p className="petit">
+              {profil.accessoiresDebloques.length}/{REGLES_ACCESSOIRES.length} débloqués · Clique sur un objet verrouillé pour l&apos;essayer.
+            </p>
           </div>
 
-          {/* Emplacements équipés (2 slots visuels) */}
+          {/* 2 slots actifs */}
           <div className="slots-actifs">
             {Array.from({ length: MAX_ACCESSOIRES }, (_, i) => {
               const id = profil.accessoiresEquipes[i];
@@ -394,30 +392,33 @@ export function Vestiaire() {
         </section>
       </div>
 
-      <section className="carte">
-        <h2>Transférer mon profil (sans compte)</h2>
-        <p className="petit">
-          Ton profil est enregistré dans ce navigateur. Pour le retrouver sur un autre appareil, copie ton code de sauvegarde.
-        </p>
-        <button type="button" className="bouton-secondaire" onClick={copierSauvegarde}>
-          Copier mon code de sauvegarde
-        </button>
-        <form onSubmit={validerImport} className="formulaire-import">
-          <label htmlFor="code-import" className="petit">Importer un code existant :</label>
-          <div className="formulaire-ligne">
-            <input
-              id="code-import"
-              type="text"
-              value={codeImport}
-              onChange={(e) => setCodeImport(e.target.value)}
-              placeholder="Colle ici le code QA1...."
-              className="champ"
-            />
-            <button type="submit" className="bouton-secondaire">Importer</button>
-          </div>
-        </form>
-        {messageTransfert ? <p className="message-info">{messageTransfert}</p> : null}
-      </section>
+      {/* Transfert de profil discret en accordéon */}
+      <details className="carte transfert-details">
+        <summary className="transfert-resume">Transférer mon profil sur un autre appareil (sans compte)</summary>
+        <div className="transfert-corps">
+          <p className="petit">
+            Ton profil est enregistré dans ce navigateur. Copie ton code <code>QA1.</code> pour le restaurer ailleurs.
+          </p>
+          <button type="button" className="bouton-secondaire" onClick={copierSauvegarde}>
+            Copier mon code de sauvegarde
+          </button>
+          <form onSubmit={validerImport} className="formulaire-import">
+            <label htmlFor="code-import" className="petit">Importer un code existant :</label>
+            <div className="formulaire-ligne" style={{ justifyContent: "flex-start" }}>
+              <input
+                id="code-import"
+                type="text"
+                value={codeImport}
+                onChange={(e) => setCodeImport(e.target.value)}
+                placeholder="Colle ici le code QA1...."
+                className="champ"
+              />
+              <button type="submit" className="bouton-secondaire">Importer</button>
+            </div>
+          </form>
+          {messageTransfert ? <p className="message-info">{messageTransfert}</p> : null}
+        </div>
+      </details>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { LIBELLE_RARETE } from "@/components/Booster";
+import { CarteTCG } from "@/components/CarteTCG";
 import { encoderDeck, MAX_CARTES_DECK, MIN_CARTES_DECK } from "@/lib/defi";
 import {
   basculerCarteDeck,
@@ -12,7 +12,6 @@ import {
   type CarteScoop,
   type ProfilJoueur,
 } from "@/lib/profil";
-import { dateLongue } from "@/lib/score";
 
 export function MonDeck({ couleurs }: { couleurs: Record<string, string> }) {
   const [profil, setProfil] = useState<ProfilJoueur>(PROFIL_VIDE);
@@ -49,68 +48,75 @@ export function MonDeck({ couleurs }: { couleurs: Record<string, string> }) {
     }
   };
 
+  const pret = cartesDeck.length >= MIN_CARTES_DECK;
+
   return (
     <div className="pile">
-      <section className="carte">
-        <p className="gros">
-          Mon Deck ({cartesDeck.length}/{MAX_CARTES_DECK})
-        </p>
-        <p className="petit">
-          Choisis tes cartes préférées dans l&apos;Album (avec l&apos;étoile ★) pour composer ton deck de défi
-          ({MIN_CARTES_DECK} à {MAX_CARTES_DECK} cartes).
-        </p>
-        <div className="actions-fin" style={{ marginTop: "0.75rem" }}>
+      <section className="carte deck-entete">
+        <div className="deck-entete-texte">
+          <p className="gros" style={{ margin: 0 }}>
+            Deck de défi · {cartesDeck.length}/{MAX_CARTES_DECK} cartes
+          </p>
+          <p className="petit" style={{ margin: "4px 0 0" }}>
+            {pret
+              ? "Ton deck est prêt ! Envoie le lien à un ami pour qu'il réponde à ta sélection."
+              : `Ajoute au moins ${MIN_CARTES_DECK} cartes depuis l'Album pour créer un lien de défi.`}
+          </p>
+        </div>
+
+        <div className="actions-barre">
           <button
             type="button"
             className="bouton"
-            disabled={cartesDeck.length < MIN_CARTES_DECK}
+            disabled={!pret}
             onClick={copierLienDefi}
           >
-            {lienCopie ? "Lien de défi copié !" : "Défier un ami avec mon deck"}
+            {lienCopie ? "✓ Lien copié !" : "Défier un ami avec ce deck"}
           </button>
           <Link href="/album" className="bouton-secondaire">
-            Choisir des cartes dans l&apos;Album
+            Choisir dans l&apos;Album
           </Link>
         </div>
       </section>
 
-      {!cartesDeck.length ? (
-        <section className="carte centre">
-          <p className="petit">Aucune carte dans ton deck pour l&apos;instant.</p>
-          <Link href="/album" className="bouton">Ouvrir mon Album</Link>
-        </section>
-      ) : (
-        <div className="grille-cartes">
-          {cartesDeck.map((c) => {
-            const couleur = couleurs[c.categorie] ?? "#2563eb";
+      {/* Grille de 10 emplacements TCG (slots remplis ou vides) */}
+      <div className="grille-tcg">
+        {Array.from({ length: MAX_CARTES_DECK }, (_, index) => {
+          const carte = cartesDeck[index];
+          const numeroSlot = String(index + 1).padStart(2, "0");
+
+          if (carte) {
             return (
-              <div
-                key={c.id}
-                className={`carte-scoop rarete-${c.rarete}`}
-                style={{ borderTopColor: couleur }}
-              >
-                <div className="carte-scoop-haut">
-                  <span className="badge-cat" style={{ background: couleur }}>{c.categorie}</span>
-                  <span className={`badge-rarete rarete-${c.rarete}`}>{LIBELLE_RARETE[c.rarete]}</span>
-                </div>
-                {c.image ? <img src={c.image} alt="" className="carte-scoop-img" /> : null}
-                <h3 className="carte-scoop-titre">{c.titre}</h3>
-                <div className="carte-scoop-haut" style={{ marginTop: "auto" }}>
-                  <span className="petit">{dateLongue(c.date)}</span>
-                  <button
-                    type="button"
-                    className="puce"
-                    onClick={() => retirer(c.id)}
-                    title="Retirer du deck"
-                  >
-                    ★ Retirer
-                  </button>
-                </div>
+              <div key={carte.id} className="deck-slot-rempli">
+                <CarteTCG
+                  carte={carte}
+                  couleurs={couleurs}
+                  actionPied={
+                    <button
+                      type="button"
+                      className="tcg-bouton-retirer"
+                      onClick={() => retirer(carte.id)}
+                      title="Retirer du deck"
+                    >
+                      ✕ Retirer
+                    </button>
+                  }
+                />
               </div>
             );
-          })}
-        </div>
-      )}
+          }
+
+          return (
+            <Link key={`slot-${numeroSlot}`} href="/album" className="deck-slot-vide">
+              <span className="deck-slot-numero">{numeroSlot}</span>
+              <span className="deck-slot-plus" aria-hidden="true">+</span>
+              <span className="deck-slot-libelle">
+                {index < MIN_CARTES_DECK ? "Requis pour défier" : "Emplacement libre"}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
     </div>
   );
 }

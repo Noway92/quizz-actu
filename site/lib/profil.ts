@@ -1,4 +1,5 @@
 import { ACCROCHES, EVENEMENTS, MAX_ACCESSOIRES, type Accessoire } from "../../config/tenues";
+import { PALIERS_SERIE, type ModeJeu } from "./constantes";
 import { enregistrerPartie, lireProgression, type Progression } from "./score";
 
 export const CLE_PROFIL = "quiz-actu-profil";
@@ -28,6 +29,8 @@ export interface ProfilJoueur extends Progression {
   cartes: CarteScoop[];
   boostersOuverts: string[];
   deckIds: string[];
+  modesParDate: Record<string, ModeJeu>;
+  surviesReussies: string[];
 }
 
 export interface QuestionPourBooster {
@@ -86,6 +89,8 @@ export const PROFIL_VIDE: ProfilJoueur = {
   cartes: [],
   boostersOuverts: [],
   deckIds: [],
+  modesParDate: {},
+  surviesReussies: [],
 };
 
 export function nettoyerPseudo(brut: string): string {
@@ -173,12 +178,31 @@ export function calculerNouveauxAccessoires(
     ajouter(acc);
   }
 
+  for (const palier of PALIERS_SERIE) {
+    if (palier.accessoire && profil.serie >= palier.jours) {
+      ajouter(palier.accessoire);
+    }
+  }
+
   return nouveaux;
+}
+
+export function enregistrerModeJour(profil: ProfilJoueur, date: string, mode: ModeJeu): ProfilJoueur {
+  if (profil.modesParDate[date]) return profil;
+  return {
+    ...profil,
+    modesParDate: { ...profil.modesParDate, [date]: mode },
+  };
 }
 
 export interface ResultatEnregistrement {
   profil: ProfilJoueur;
   nouveauxAccessoires: Accessoire[];
+}
+
+export interface OptionsEnregistrement {
+  mode?: ModeJeu;
+  survieReussie?: boolean;
 }
 
 export function enregistrerPartieProfil(
@@ -187,6 +211,7 @@ export function enregistrerPartieProfil(
   questions: { categorie: string }[],
   resultats: boolean[],
   dernierQuiz: string,
+  options?: OptionsEnregistrement,
 ): ResultatEnregistrement {
   const score = resultats.filter(Boolean).length;
   const dejaJoue = date in profil.scores;
@@ -201,10 +226,22 @@ export function enregistrerPartieProfil(
     });
   }
 
+  const modesParDate =
+    options?.mode && !profil.modesParDate[date]
+      ? { ...profil.modesParDate, [date]: options.mode }
+      : profil.modesParDate;
+
+  const surviesReussies =
+    options?.survieReussie && !profil.surviesReussies.includes(date)
+      ? [...profil.surviesReussies, date]
+      : profil.surviesReussies;
+
   const intermediaire: ProfilJoueur = {
     ...profil,
     ...base,
     bonnesParCategorie,
+    modesParDate,
+    surviesReussies,
   };
 
   const nouveauxAccessoires = calculerNouveauxAccessoires(intermediaire, date, score, questions.length);
@@ -224,7 +261,14 @@ const ORDRE_RARETE: Record<RareteCarte, number> = {
 };
 
 // Probabilités cumulées [holo, epique, rare, peu-commune] (le reste = commune). Jamais 100 % garanti.
-export function tirerRarete(ok: boolean, position: number, temps: number, parfait: boolean, alea = Math.random): RareteCarte {
+export function tirerRarete(
+  ok: boolean,
+  position: number,
+  temps: number,
+  parfait: boolean,
+  alea = Math.random,
+  bonusRarete = 0,
+): RareteCarte {
   const r = alea();
   let pHolo = 0;
   let pEpique = 0;
@@ -248,6 +292,13 @@ export function tirerRarete(ok: boolean, position: number, temps: number, parfai
       pRare = 0.08;
       pPeuCommune = 0.28;
     }
+    if (bonusRarete > 0) {
+      const facteur = 1 + Math.min(0.5, bonusRarete);
+      pHolo = Math.min(0.04, pHolo * facteur);
+      pEpique = Math.min(0.14, pEpique * facteur);
+      pRare = Math.min(0.35, pRare * facteur);
+      pPeuCommune = Math.min(0.42, pPeuCommune * facteur);
+    }
   }
 
   if (r < pHolo) return "holo";
@@ -263,6 +314,7 @@ export function tirerBooster(
   resultats: boolean[],
   tempsReponses: number[],
   alea = Math.random,
+  bonusRarete = 0,
 ): CarteScoop[] {
   if (!questions.length) return [];
   const score = resultats.filter(Boolean).length;
@@ -284,7 +336,7 @@ export function tirerBooster(
     const q = questions[idx];
     const ok = !!resultats[idx];
     const temps = tempsReponses[idx] ?? 99;
-    const rarete = tirerRarete(ok, q.position, temps, parfait, alea);
+    const rarete = tirerRarete(ok, q.position, temps, parfait, alea, bonusRarete);
     return {
       id: `${date}-q${q.position}`,
       date,
@@ -377,6 +429,17 @@ export function lireProfil(brut: string | null, ancienneProgression: string | nu
     const deckIds = Array.isArray(p.deckIds)
       ? Array.from(new Set(p.deckIds.filter((id): id is string => typeof id === "string" && idsCartes.has(id)))).slice(0, 10)
       : [];
+    const modesParDate: Record<string, ModeJeu> = {};
+    if (p.modesParDate && typeof p.modesParDate === "object") {
+      for (const [k, v] of Object.entries(p.modesParDate)) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(k) && (v === "normal" || v === "survie")) {
+          modesParDate[k] = v;
+        }
+      }
+    }
+    const surviesReussies = Array.isArray(p.surviesReussies)
+      ? Array.from(new Set(p.surviesReussies.filter((d): d is string => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d))))
+      : [];
 
     return {
       version: 1,
@@ -388,6 +451,8 @@ export function lireProfil(brut: string | null, ancienneProgression: string | nu
       cartes,
       boostersOuverts,
       deckIds,
+      modesParDate,
+      surviesReussies,
     };
   } catch {
     return PROFIL_VIDE;

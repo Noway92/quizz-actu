@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { LIBELLE_RARETE } from "@/components/Booster";
+import { CarteTCG, LIBELLE_RARETE, numeroEdition } from "@/components/CarteTCG";
+import { EMOJIS_CATEGORIES, NOMS_CATEGORIES } from "@/lib/constantes";
 import { MAX_CARTES_DECK } from "@/lib/defi";
 import {
   basculerCarteDeck,
@@ -26,6 +27,15 @@ export function Album({ couleurs }: { couleurs: Record<string, string> }) {
   useEffect(() => {
     setProfil(chargerProfilLocal());
   }, []);
+
+  useEffect(() => {
+    if (!selection) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelection(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selection]);
 
   const categories = useMemo(
     () => Array.from(new Set(profil.cartes.map((c) => c.categorie))).sort(),
@@ -54,19 +64,28 @@ export function Album({ couleurs }: { couleurs: Record<string, string> }) {
   };
 
   const ajouterCartesDev = () => {
-    const raretes: RareteCarte[] = ["commune", "peu-commune", "rare", "epique", "holo"];
-    const cats = ["france", "monde", "sport", "tech", "culture", "insolite", "economie"];
-    const nouvelles: CarteScoop[] = Array.from({ length: 15 }, (_, i) => {
-      const date = i < 10 ? "2026-11-28" : "2026-11-27";
-      const position = (i % 10) + 1;
+    const raretes: RareteCarte[] = ["holo", "epique", "rare", "peu-commune", "commune"];
+    const exemples: { cat: string; titre: string; fait: string }[] = [
+      { cat: "tech", titre: "Qui a créé l'outil d'intelligence artificielle ChatGPT ?", fait: "OpenAI est l'entreprise créatrice de l'outil d'intelligence artificielle ChatGPT." },
+      { cat: "economie", titre: "Combien de trimestres le PIB français a-t-il reculé selon l'Insee ?", fait: "Le PIB de la France a reculé sur les trois premiers trimestres de l'année." },
+      { cat: "sport", titre: "Quelle ville accueillera les Jeux olympiques d'été en 2028 ?", fait: "Los Angeles organisera les Jeux olympiques d'été en juillet 2028." },
+      { cat: "monde", titre: "Quel pays a lancé une nouvelle sonde vers la face cachée de la Lune ?", fait: "La mission vise à prélever des échantillons inédits du bassin Pôle Sud-Aitken." },
+      { cat: "culture", titre: "Quel musée parisien a battu un record de fréquentation cette année ?", fait: "Le Louvre reste le musée le plus visité au monde avec plus de 8 millions d'entrées." },
+      { cat: "insolite", titre: "Quel animal a interrompu un match de football en Angleterre ?", fait: "Un écureuil a traversé la pelouse pendant deux minutes sous les applaudissements du stade." },
+      { cat: "france", titre: "Quelle région française teste des trains régionaux à hydrogène ?", fait: "Plusieurs lignes régionales déploient les premières rames bimodes hydrogène et électrique." },
+    ];
+    const nouvelles: CarteScoop[] = Array.from({ length: 10 }, (_, i) => {
+      const date = i < 7 ? "2026-11-28" : "2026-11-27";
+      const position = (i % 7) + 1;
       const rarete = raretes[i % raretes.length];
+      const ex = exemples[i % exemples.length];
       return {
         id: `${date}-q${position}`,
         date,
         position,
-        categorie: cats[i % cats.length],
-        titre: `Question test #${i + 1} (${LIBELLE_RARETE[rarete]})`,
-        fait: `Explication de test pour la carte ${i + 1}.`,
+        categorie: ex.cat,
+        titre: ex.titre,
+        fait: ex.fait,
         image: null,
         sourceUrl: null,
         rarete,
@@ -83,12 +102,12 @@ export function Album({ couleurs }: { couleurs: Record<string, string> }) {
     return (
       <section className="carte centre">
         <p className="gros">Ton album est encore vide !</p>
-        <p className="petit">Termine le quiz du jour (ou une archive) pour ouvrir ton premier Booster Scoop.</p>
-        <div className="actions-fin">
+        <p className="petit">Termine le quiz du jour pour ouvrir ton premier Booster Scoop et collectionner des cartes TCG.</p>
+        <div className="actions-barre">
           <Link href="/" className="bouton">Jouer au quiz du jour</Link>
           {process.env.NODE_ENV !== "production" ? (
             <button type="button" className="bouton-secondaire" onClick={ajouterCartesDev}>
-              + 15 cartes test (dev)
+              + Cartes test (dev)
             </button>
           ) : null}
         </div>
@@ -98,128 +117,164 @@ export function Album({ couleurs }: { couleurs: Record<string, string> }) {
 
   return (
     <div className="pile">
-      <section className="carte">
-        <div className="stats-grille">
-          {RARETES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              className={`stat-boite cliquable ${filtreRarete === r ? "actif" : ""}`}
-              onClick={() => setFiltreRarete((actuel) => (actuel === r ? "toutes" : r))}
-            >
-              <strong>{compteurs[r]}</strong>
-              <span className={`badge-rarete rarete-${r}`}>{LIBELLE_RARETE[r]}</span>
-            </button>
-          ))}
+      {/* Barre de résumé & filtres compacts */}
+      <section className="carte album-barre">
+        <div className="album-entete">
+          <div>
+            <p className="gros" style={{ margin: 0 }}>
+              {profil.cartes.length} carte{profil.cartes.length > 1 ? "s" : ""} collectionnée{profil.cartes.length > 1 ? "s" : ""}
+            </p>
+            <p className="petit" style={{ margin: "2px 0 0" }}>
+              Clique sur une carte pour l&apos;inspecter ou ajoute-la à ton Deck avec l&apos;étoile.
+            </p>
+          </div>
+          <div className="actions-barre">
+            <Link href="/deck" className="bouton">
+              Mon Deck ({profil.deckIds.length}/{MAX_CARTES_DECK})
+            </Link>
+            {process.env.NODE_ENV !== "production" ? (
+              <button type="button" className="bouton-secondaire" onClick={ajouterCartesDev}>
+                + Test
+              </button>
+            ) : null}
+          </div>
         </div>
 
-        <div className="filtres-ligne">
-          <button
-            type="button"
-            className={`puce ${filtreCategorie === "toutes" ? "actif" : ""}`}
-            onClick={() => setFiltreCategorie("toutes")}
-          >
-            Toutes ({profil.cartes.length})
-          </button>
-          {categories.map((cat) => (
+        <div className="album-filtres">
+          <div className="filtres-groupe" role="group" aria-label="Filtrer par rareté">
             <button
-              key={cat}
               type="button"
-              className={`puce ${filtreCategorie === cat ? "actif" : ""}`}
-              onClick={() => setFiltreCategorie(cat)}
+              className={`puce ${filtreRarete === "toutes" ? "actif" : ""}`}
+              onClick={() => setFiltreRarete("toutes")}
             >
-              {cat}
+              Toutes ({profil.cartes.length})
             </button>
-          ))}
-        </div>
+            {RARETES.map((r) => (
+              <button
+                key={r}
+                type="button"
+                className={`puce ${filtreRarete === r ? "actif" : ""}`}
+                onClick={() => setFiltreRarete((actuel) => (actuel === r ? "toutes" : r))}
+              >
+                {LIBELLE_RARETE[r]} ({compteurs[r]})
+              </button>
+            ))}
+          </div>
 
-        <div className="actions-fin" style={{ marginTop: "0.75rem" }}>
-          <Link href="/deck" className="bouton">
-            Mon Deck ({profil.deckIds.length}/{MAX_CARTES_DECK})
-          </Link>
-          {process.env.NODE_ENV !== "production" ? (
-            <button type="button" className="bouton-secondaire" onClick={ajouterCartesDev}>
-              + 15 cartes test (dev)
-            </button>
+          {categories.length > 1 ? (
+            <div className="filtres-select-wrap">
+              <label htmlFor="filtre-categorie" className="sr-only">Catégorie</label>
+              <select
+                id="filtre-categorie"
+                className="champ-select"
+                value={filtreCategorie}
+                onChange={(e) => setFiltreCategorie(e.target.value)}
+              >
+                <option value="toutes">Toutes les catégories</option>
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {EMOJIS_CATEGORIES[cat] ?? "📰"} {NOMS_CATEGORIES[cat] ?? cat}
+                  </option>
+                ))}
+              </select>
+            </div>
           ) : null}
         </div>
       </section>
 
+      {/* Grille de cartes TCG */}
+      {cartesFiltrees.length === 0 ? (
+        <section className="carte centre">
+          <p className="petit">Aucune carte ne correspond à ces filtres.</p>
+          <button
+            type="button"
+            className="bouton-secondaire"
+            onClick={() => {
+              setFiltreCategorie("toutes");
+              setFiltreRarete("toutes");
+            }}
+          >
+            Réinitialiser les filtres
+          </button>
+        </section>
+      ) : (
+        <div className="grille-tcg">
+          {cartesFiltrees.map((c) => {
+            const dansDeck = profil.deckIds.includes(c.id);
+            return (
+              <CarteTCG
+                key={c.id}
+                carte={c}
+                couleurs={couleurs}
+                cliquable
+                onClick={() => setSelection(c)}
+                actionPied={
+                  <button
+                    type="button"
+                    className={`tcg-bouton-deck ${dansDeck ? "actif" : ""}`}
+                    title={dansDeck ? "Retirer du deck" : "Ajouter au deck"}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      basculerFavoriDeck(c.id);
+                    }}
+                  >
+                    {dansDeck ? "★ Deck" : "☆ Deck"}
+                  </button>
+                }
+              />
+            );
+          })}
+        </div>
+      )}
+
+      {/* Vraie modale centrée d'inspection */}
       {selection ? (
-        <section className="carte" style={{ borderTopColor: couleurs[selection.categorie] ?? "#2563eb" }}>
-          <div className="carte-scoop-haut">
-            <span className="badge-cat" style={{ background: couleurs[selection.categorie] ?? "#2563eb" }}>
-              {selection.categorie}
-            </span>
-            <span className={`badge-rarete rarete-${selection.rarete}`}>{LIBELLE_RARETE[selection.rarete]}</span>
-          </div>
-          <p className="petit">Quiz du {dateLongue(selection.date)} · Question {selection.position}</p>
-          {selection.image ? <img src={selection.image} alt="" className="image" /> : null}
-          <h2>{selection.titre}</h2>
-          <p>{selection.fait}</p>
-          <div className="actions-fin">
+        <div
+          className="modale-fond"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Carte ${selection.titre}`}
+          onClick={() => setSelection(null)}
+        >
+          <div className="modale-contenu" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
-              className="bouton"
-              onClick={() => basculerFavoriDeck(selection.id)}
+              className="modale-fermer"
+              onClick={() => setSelection(null)}
+              aria-label="Fermer l'inspection"
             >
-              {profil.deckIds.includes(selection.id) ? "★ Retirer du deck" : "☆ Ajouter au deck"}
+              ✕
             </button>
-            {selection.sourceUrl ? (
-              <a href={selection.sourceUrl} target="_blank" rel="noopener noreferrer" className="lien-accent">
-                Lire l&apos;article source
-              </a>
-            ) : null}
-            <button type="button" className="bouton-secondaire" onClick={() => setSelection(null)}>
-              Fermer
-            </button>
-          </div>
-        </section>
-      ) : null}
-
-      <div className="grille-cartes">
-        {cartesFiltrees.map((c) => {
-          const couleur = couleurs[c.categorie] ?? "#2563eb";
-          const dansDeck = profil.deckIds.includes(c.id);
-          return (
-            <div
-              key={c.id}
-              className={`carte-scoop cliquable rarete-${c.rarete}`}
-              style={{ borderTopColor: couleur }}
-              onClick={() => setSelection(c)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setSelection(c);
-                }
-              }}
-            >
-              <div className="carte-scoop-haut">
-                <span className="badge-cat" style={{ background: couleur }}>{c.categorie}</span>
-                <span className={`badge-rarete rarete-${c.rarete}`}>{LIBELLE_RARETE[c.rarete]}</span>
-              </div>
-              {c.image ? <img src={c.image} alt="" className="carte-scoop-img" /> : null}
-              <h3 className="carte-scoop-titre">{c.titre}</h3>
-              <div className="carte-scoop-haut" style={{ marginTop: "auto" }}>
-                <span className="petit">{dateLongue(c.date)}</span>
+            <div className="modale-carte-wrap">
+              <CarteTCG carte={selection} couleurs={couleurs} taille="grande" />
+            </div>
+            <div className="modale-infos">
+              <p className="petit" style={{ margin: 0 }}>
+                Édition {numeroEdition(selection.date, selection.position)} · Quiz du {dateLongue(selection.date)}
+              </p>
+              <div className="actions-barre">
                 <button
                   type="button"
-                  className={`puce ${dansDeck ? "actif" : ""}`}
-                  title={dansDeck ? "Retirer du deck" : "Ajouter au deck"}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    basculerFavoriDeck(c.id);
-                  }}
+                  className="bouton"
+                  onClick={() => basculerFavoriDeck(selection.id)}
                 >
-                  {dansDeck ? "★ Deck" : "☆ Deck"}
+                  {profil.deckIds.includes(selection.id) ? "★ Retirer du deck" : "☆ Ajouter au deck"}
                 </button>
+                {selection.sourceUrl ? (
+                  <a
+                    href={selection.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bouton-secondaire"
+                  >
+                    Article source ↗
+                  </a>
+                ) : null}
               </div>
             </div>
-          );
-        })}
-      </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

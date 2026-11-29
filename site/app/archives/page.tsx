@@ -1,8 +1,12 @@
-import Link from "next/link";
+import { CalendrierSerie } from "@/components/CalendrierSerie";
 import { listerQuiz } from "@/lib/donnees";
-import { dateLongue } from "@/lib/score";
 
 export const revalidate = 300;
+
+export const metadata = {
+  title: "Archives & Série — Quiz Actu",
+  description: "Suis ta série quotidienne, débloque des paliers de régularité et rejoue aux anciens quiz.",
+};
 
 export default async function Archives() {
   let dates: string[] | null = null;
@@ -13,20 +17,14 @@ export default async function Archives() {
   }
   return (
     <>
-      <h1>Archives</h1>
-      <section className="carte">
-        {dates === null ? (
+      <h1>Archives &amp; Série</h1>
+      {dates === null ? (
+        <section className="carte">
           <p>Archives momentanément indisponibles.</p>
-        ) : dates.length ? (
-          <ul className="archives">
-            {dates.map((d) => (
-              <li key={d}><Link href={`/quiz/${d}`}>Quiz du {dateLongue(d)}</Link></li>
-            ))}
-          </ul>
-        ) : (
-          <p>Aucun quiz pour l&apos;instant.</p>
-        )}
-      </section>
+        </section>
+      ) : (
+        <CalendrierSerie datesDisponibles={dates} />
+      )}
     </>
   );
 }

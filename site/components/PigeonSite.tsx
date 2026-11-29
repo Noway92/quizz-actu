@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ACCROCHES, type Accessoire, type Accroche } from "../../config/tenues";
 import { DESSINS, POINTS } from "./AccessoiresSite";
 
@@ -38,6 +38,7 @@ const Oeil = ({
   pupille,
   echelle,
   rieur,
+  centree = false,
 }: {
   cx: number;
   cy: number;
@@ -46,18 +47,22 @@ const Oeil = ({
   pupille: [number, number];
   echelle: number;
   rieur: boolean;
+  centree?: boolean;
 }) => {
   if (rieur) {
     return <path d={`M${cx - rx * 0.8} ${cy + 14} Q${cx} ${cy - ry * 0.9} ${cx + rx * 0.8} ${cy + 14}`} fill="none" strokeWidth={16} />;
   }
   const rp = rx * 0.56;
   const [dx, dy] = pupille;
+  // Au repos la pupille est dessinée à droite du centre ; en suivi de souris elle part du centre pour bouger autant à gauche qu'à droite.
+  const xPupille = centree ? cx : cx + rx * 0.28;
+  const yPupille = centree ? cy : cy + 8;
   return (
     <g transform={`translate(${cx} ${cy}) scale(${echelle}) translate(${-cx} ${-cy})`}>
       <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="#FFFFFF" />
       <g stroke="none" transform={`translate(${dx} ${dy})`}>
-        <ellipse cx={cx + rx * 0.28} cy={cy + 8} rx={rp / Math.max(1, echelle * 0.95)} ry={(rp * 1.33) / Math.max(1, echelle * 0.95)} fill={TRAIT} />
-        <circle cx={cx + 4} cy={cy - ry * 0.3} r={rx * 0.17} fill="#FFFFFF" />
+        <ellipse cx={xPupille} cy={yPupille} rx={rp / Math.max(1, echelle * 0.95)} ry={(rp * 1.33) / Math.max(1, echelle * 0.95)} fill={TRAIT} />
+        <circle cx={xPupille - rx * 0.24} cy={cy - ry * 0.3} r={rx * 0.17} fill="#FFFFFF" />
       </g>
     </g>
   );
@@ -68,14 +73,56 @@ export function PigeonSite({
   taille = 170,
   accessoires = [],
   className = "mascotte",
+  suivreSouris = false,
+  enthousiaste = false,
 }: {
   pose?: PosePigeonSite;
   taille?: number;
   accessoires?: Accessoire[];
   className?: string;
+  suivreSouris?: boolean;
+  enthousiaste?: boolean;
 }) {
   const idClip = useId().replace(/:/g, "");
-  const r = REGLAGES[pose];
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [regard, setRegard] = useState<[number, number]>([0, 0]);
+
+  useEffect(() => {
+    if (!suivreSouris) {
+      setRegard([0, 0]);
+      return;
+    }
+    let frame = 0;
+    const onMove = (e: MouseEvent) => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const el = svgRef.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.52;
+        const cy = rect.top + rect.height * 0.28;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        const dist = Math.hypot(dx, dy) || 1;
+        const amplitude = Math.min(1, dist / 180);
+        const rx = Math.round((dx / dist) * 26 * amplitude);
+        const ry = Math.round((dy / dist) * 24 * amplitude);
+        setRegard([rx, ry]);
+      });
+    };
+    window.addEventListener("mousemove", onMove, { passive: true });
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [suivreSouris]);
+
+  const poseEffective: PosePigeonSite = enthousiaste ? "content" : pose;
+  const r = REGLAGES[poseEffective];
+  const suitLaSouris = suivreSouris && !enthousiaste;
+  const pupillesEffectives: [number, number] = suitLaSouris ? regard : r.pupilles;
+  const yeuxRieursEffectifs = enthousiaste ? true : suivreSouris ? false : !!r.yeuxRieurs;
   const angleBec = -24 + r.bec * 32;
   const surSol = accessoires.some((a) => ACCROCHES[a] === "sol");
   const posPigeon = surSol ? "translate(600 865) scale(0.76) translate(-600 -1140)" : "";
@@ -93,7 +140,14 @@ export function PigeonSite({
       });
 
   return (
-    <svg viewBox="0 0 1254 1254" width={taille} height={taille} className={className} aria-hidden="true">
+    <svg
+      ref={svgRef}
+      viewBox="0 0 1254 1254"
+      width={taille}
+      height={taille}
+      className={`${className}${enthousiaste ? " pigeon-enthousiaste" : ""}`}
+      aria-hidden="true"
+    >
       <defs>
         <clipPath id={`corps-${idClip}`}>
           <path d={CORPS} />
@@ -188,11 +242,11 @@ export function PigeonSite({
           </g>
 
           <g transform={`rotate(${r.tete} 640 480)`}>
-            <Oeil cx={540} cy={330} rx={80} ry={94} pupille={r.pupilles} echelle={r.tailleYeux} rieur={!!r.yeuxRieurs} />
-            <Oeil cx={738} cy={292} rx={68} ry={80} pupille={r.pupilles} echelle={r.tailleYeux} rieur={!!r.yeuxRieurs} />
+            <Oeil cx={540} cy={330} rx={80} ry={94} pupille={pupillesEffectives} echelle={r.tailleYeux} rieur={yeuxRieursEffectifs} centree={suitLaSouris} />
+            <Oeil cx={738} cy={292} rx={68} ry={80} pupille={pupillesEffectives} echelle={r.tailleYeux} rieur={yeuxRieursEffectifs} centree={suitLaSouris} />
             <g transform={`translate(0 ${r.sourcils})`}>
-              <path d={pose === "stresse" || pose === "reflechit" ? "M478 205 C500 190 540 196 572 214" : "M478 225 C495 195 535 182 572 190"} fill="none" strokeWidth={12} />
-              <path d={pose === "stresse" || pose === "reflechit" ? "M684 192 C704 172 722 166 742 168" : "M684 180 C704 166 722 170 738 182"} fill="none" strokeWidth={12} />
+              <path d={poseEffective === "stresse" || poseEffective === "reflechit" ? "M478 205 C500 190 540 196 572 214" : "M478 225 C495 195 535 182 572 190"} fill="none" strokeWidth={12} />
+              <path d={poseEffective === "stresse" || poseEffective === "reflechit" ? "M684 192 C704 172 722 166 742 168" : "M684 180 C704 166 722 170 738 182"} fill="none" strokeWidth={12} />
             </g>
             <g>
               <g transform={`rotate(${angleBec} 632 392)`}>
