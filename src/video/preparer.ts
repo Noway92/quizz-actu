@@ -2,6 +2,7 @@ import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { reglages } from "../../config/reglages.js";
 import { dossierDuJour } from "../collecte/articles.js";
+import { resoudreAccroche } from "../quiz/accroche.js";
 import type { DonneesVideo } from "../../video/types.js";
 import type { PlanAudio } from "../voix/audio-quiz.js";
 import { FPS } from "../../video/minutage.js";
@@ -31,6 +32,8 @@ export async function preparerVideo(dossier = dossierDuJour()): Promise<DonneesV
   });
   const donnees: DonneesVideo = {
     date: quiz.date,
+    accroche: resoudreAccroche(quiz.accroche, quiz.date),
+    editionSpeciale: Boolean(quiz.editionSpeciale),
     couleurs: { ...reglages.couleurs },
     dureeChrono: reglages.dureeChronoSecondes,
     musique: reglages.video.musique.activee ? { fichier: reglages.video.musique.fichier, volume: reglages.video.musique.volume, volumeParole: reglages.video.musique.volumeParole } : null,
@@ -45,8 +48,10 @@ export async function preparerVideo(dossier = dossierDuJour()): Promise<DonneesV
       difficulte: q.difficulte,
       image: images[i]?.fichier,
       accessoires: Array.isArray(q.accessoires) ? q.accessoires : undefined,
+      funFact: typeof q.funFact === "string" ? q.funFact : undefined,
       audioLecture: audio(plan.questions[i].lecture),
       audioReponse: audio(plan.questions[i].reponse),
+      audioReporter: plan.questions[i].reporter ? audio(plan.questions[i].reporter!) : undefined,
     })) as DonneesVideo["questions"],
   };
   await writeFile(join(DOSSIER_PUBLIC, "donnees.json"), JSON.stringify(donnees, null, 2));

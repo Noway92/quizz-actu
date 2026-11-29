@@ -2,7 +2,30 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { NOIR } from "../theme";
 import { FOND_PAPIER } from "../styles-carte";
 
-export const FondCarte = () => <AbsoluteFill style={{ background: FOND_PAPIER }} />;
+export const FondCarte = ({ expert = false, editionSpeciale = false }: { expert?: boolean; editionSpeciale?: boolean }) => {
+  const couleurBase = editionSpeciale ? "#f5dfd8" : expert ? "#eedbc3" : FOND_PAPIER;
+  const couleurTrame = editionSpeciale ? "rgba(232, 55, 75, 0.08)" : expert ? "rgba(180, 83, 9, 0.09)" : "rgba(20, 20, 20, 0.045)";
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: couleurBase,
+        backgroundImage: `radial-gradient(${couleurTrame} 2px, transparent 2px)`,
+        backgroundSize: "28px 28px",
+      }}
+    >
+      {expert || editionSpeciale ? (
+        <AbsoluteFill
+          style={{
+            background: editionSpeciale
+              ? "radial-gradient(circle at 50% 45%, transparent 45%, rgba(220, 38, 38, 0.16) 100%)"
+              : "radial-gradient(circle at 50% 45%, transparent 48%, rgba(180, 83, 9, 0.18) 100%)",
+            pointerEvents: "none",
+          }}
+        />
+      ) : null}
+    </AbsoluteFill>
+  );
+};
 
 export const Fond = ({ couleur }: { couleur: string }) => {
   const frame = useCurrentFrame();

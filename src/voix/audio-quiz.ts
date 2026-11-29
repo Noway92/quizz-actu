@@ -5,6 +5,7 @@ import { dossierDuJour } from "../collecte/articles.js";
 import { enParallele } from "../lib/parallele.js";
 import { assembler } from "./assemblage.js";
 import { dureeWav } from "./audio.js";
+import { appliquerEffetPigeonReporter, texteInterventionReporter } from "./effet-pigeon.js";
 import { fichierPhraseFixe, phrasesPresentes, CATALOGUE, reactionFixe } from "./phrases-fixes.js";
 import { synthetiserControle, seuilPour, type ResultatSynthese } from "./synthese.js";
 import { LETTRES, niveauDifficulte, textesIntro, textesOutro, texteLettreReponse, texteNumeroQuestion } from "./textes.js";
@@ -14,12 +15,23 @@ interface QuestionQuiz {
   choix: string[];
   bonneReponse: number;
   difficulte: number;
+  categorie?: string;
+  funFact?: string;
+}
+
+export interface OptionsAudioQuiz {
+  accroche?: string;
+  editionSpeciale?: boolean;
 }
 
 export interface PlanAudio {
   intro: { fichier: string; duree: number };
   outro: { fichier: string; duree: number };
-  questions: { lecture: { fichier: string; duree: number }; reponse: { fichier: string; duree: number } }[];
+  questions: {
+    lecture: { fichier: string; duree: number };
+    reponse: { fichier: string; duree: number };
+    reporter?: { fichier: string; duree: number };
+  }[];
 }
 
 async function avecReprises<T>(tache: () => Promise<T>, essais = 3): Promise<T> {
@@ -35,7 +47,12 @@ async function avecReprises<T>(tache: () => Promise<T>, essais = 3): Promise<T> 
   throw derniere;
 }
 
-export async function genererAudios(questions: QuestionQuiz[], voixId: string, dossier = dossierDuJour()): Promise<PlanAudio> {
+export async function genererAudios(
+  questions: QuestionQuiz[],
+  voixId: string,
+  dossier = dossierDuJour(),
+  options: OptionsAudioQuiz = {},
+): Promise<PlanAudio> {
   const dossierTts = join(dossier, "tts");
   const dossierAudio = join(dossier, "audio");
   await mkdir(dossierTts, { recursive: true });
@@ -69,12 +86,24 @@ export async function genererAudios(questions: QuestionQuiz[], voixId: string, d
   };
   const clipFixe = async (id: string, texteSecours: string) => fichierPhraseFixe(id) ?? clipTts(id, texteSecours);
 
-  const morceaux: { id: string; clips: () => Promise<string[]> }[] = [
-    { id: "intro", clips: async () => [await clipFixe("intro", textesIntro())] },
+  const morceaux: { id: string; clips: () => Promise<string[]>; effetReporter?: boolean }[] = [
+    {
+      id: "intro",
+      clips: async () => [
+        options.accroche || options.editionSpeciale
+          ? await clipTts("intro", textesIntro(options.accroche, options.editionSpeciale))
+          : await clipFixe("intro", textesIntro()),
+      ],
+    },
     { id: "outro", clips: async () => [await clipFixe("outro", textesOutro())] },
     ...questions.flatMap((q, i) => {
       const n = i + 1;
-      return [
+      const intervention = texteInterventionReporter(
+        { categorie: q.categorie ?? "france", difficulte: q.difficulte, funFact: q.funFact },
+        n,
+        options.editionSpeciale,
+      );
+      const liste: { id: string; clips: () => Promise<string[]>; effetReporter?: boolean }[] = [
         {
           id: `q${n}-lecture`,
           // Sans enregistrement, numéro et question partent dans le même appel : une phrase courte seule (« Question six. ») peut être lue à l'anglaise.
@@ -95,13 +124,27 @@ export async function genererAudios(questions: QuestionQuiz[], voixId: string, d
           },
         },
       ];
+      if (intervention) {
+        liste.push({
+          id: `q${n}-reporter`,
+          effetReporter: true,
+          clips: async () => [await clipTts(`q${n}-reporter`, `[emotion=excited]${intervention}`)],
+        });
+      }
+      return liste;
     }),
   ];
 
   const durees = new Map<string, number>();
-  await enParallele(morceaux, 4, async ({ id, clips }) => {
+  await enParallele(morceaux, 4, async ({ id, clips, effetReporter }) => {
     const sortie = join(dossierAudio, `${id}.wav`);
-    assembler(await clips(), sortie);
+    if (effetReporter) {
+      const brut = join(dossierAudio, `${id}-brut.wav`);
+      assembler(await clips(), brut);
+      appliquerEffetPigeonReporter(brut, sortie);
+    } else {
+      assembler(await clips(), sortie);
+    }
     durees.set(id, dureeWav(await readFile(sortie)));
     console.log(`  ${id} : ${durees.get(id)!.toFixed(1)} s`);
   });
@@ -117,7 +160,14 @@ export async function genererAudios(questions: QuestionQuiz[], voixId: string, d
   return {
     intro: piece("intro"),
     outro: piece("outro"),
-    questions: questions.map((_, i) => ({ lecture: piece(`q${i + 1}-lecture`), reponse: piece(`q${i + 1}-reponse`) })),
+    questions: questions.map((_, i) => {
+      const idRep = `q${i + 1}-reporter`;
+      return {
+        lecture: piece(`q${i + 1}-lecture`),
+        reponse: piece(`q${i + 1}-reponse`),
+        ...(durees.has(idRep) ? { reporter: piece(idRep) } : {}),
+      };
+    }),
   };
 }
 
@@ -127,7 +177,10 @@ if (process.argv[1]?.endsWith("audio-quiz.ts")) {
   const dossier = dossierDuJour();
   const quiz = JSON.parse(await readFile(join(dossier, "quiz.json"), "utf8"));
   console.log(`Phrases fixes enregistrées : ${phrasesPresentes().length}/${CATALOGUE.length}`);
-  const plan = await genererAudios(quiz.questions, voixId, dossier);
+  const plan = await genererAudios(quiz.questions, voixId, dossier, {
+    accroche: quiz.accroche,
+    editionSpeciale: quiz.editionSpeciale,
+  });
   await writeFile(join(dossier, "audio", "plan.json"), JSON.stringify(plan, null, 2));
   const total = plan.intro.duree + plan.outro.duree + plan.questions.reduce((s, q) => s + q.lecture.duree + q.reponse.duree, 0);
   console.log(`Audio du jour prêt (${total.toFixed(0)} s de voix)`);

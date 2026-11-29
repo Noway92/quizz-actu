@@ -66,16 +66,17 @@ const Oeil = ({ cx, cy, rx, ry, pupille, echelle, ferme, rieur }: {
  * Pigeon en calques animés. `ouverture` (0 à 1) pilote le bec ; s'il est absent, la pose donne la valeur
  * (et « parle » l'anime en attendant la synchro sur le volume de la voix).
  */
-export const Pigeon = ({ pose, taille = 300, ouverture, accessoires = [], style }: {
-  pose: PosePigeon; taille?: number; ouverture?: number; accessoires?: Accessoire[]; style?: React.CSSProperties;
+export const Pigeon = ({ pose, taille = 300, ouverture, accessoires = [], accessoiresStables = [], style }: {
+  pose: PosePigeon; taille?: number; ouverture?: number; accessoires?: Accessoire[]; accessoiresStables?: Accessoire[]; style?: React.CSSProperties;
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const pop = spring({ frame, fps, config: { damping: 9, stiffness: 160 } });
+  // Une pièce déjà portée à la question précédente ne refait pas son « pop » : seul ce qui change apparaît.
   const porte = (accroche: Accroche) =>
     accessoires.filter((a) => ACCROCHES[a] === accroche).map((a) => {
       const [x, y] = POINTS[accroche];
-      return <g key={a} transform={`translate(${x} ${y}) scale(${pop})`}>{DESSINS[a]}</g>;
+      return <g key={a} transform={`translate(${x} ${y}) scale(${accessoiresStables.includes(a) ? 1 : pop})`}>{DESSINS[a]}</g>;
     });
   const idClip = useId().replace(/:/g, "");
   const r = REGLAGES[pose];

@@ -19,12 +19,16 @@ export type QuestionVideo = {
   difficulte: number;
   image?: string;
   accessoires?: string[];
+  funFact?: string;
   audioLecture: Audio;
   audioReponse: Audio;
+  audioReporter?: Audio;
 }
 
 export type DonneesVideo = {
   date: string;
+  accroche?: string;
+  editionSpeciale?: boolean;
   couleurs: Record<string, string>;
   audioIntro: Audio;
   audioOutro: Audio;

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { nombreEnLettres, ordinalEnLettres, preparerTexteOral } from "../src/voix/texte-oral";
 import { fidelite } from "../src/voix/controle";
+import { construireFiltrePigeonReporter, texteInterventionReporter } from "../src/voix/effet-pigeon";
+import { textesIntro } from "../src/voix/textes";
 
 describe("nombreEnLettres", () => {
   it.each([
@@ -74,5 +76,29 @@ describe("fidélité de la transcription", () => {
 
   it("détecte un texte avalé ou inventé", () => {
     expect(fidelite("Quel pays accueillera la Coupe du monde de rugby", "Quel pays la Coupe")).toBeLessThan(0.7);
+  });
+});
+
+describe("effet audio Pigeon reporter", () => {
+  it("construit un filtre ffmpeg avec pitch-shift léger, compensation de durée et passe-bande radio", () => {
+    const filtre = construireFiltrePigeonReporter(24000, 2);
+    expect(filtre).toContain("asetrate=");
+    expect(filtre).toContain("aresample=24000");
+    expect(filtre).toContain("atempo=");
+    expect(filtre).toContain("highpass=f=280");
+    expect(filtre).toContain("lowpass=f=4200");
+    expect(filtre).toContain("loudnorm=");
+  });
+
+  it("déclenche une intervention reporter sur funFact, Q8 expert ou Q1 édition spéciale", () => {
+    expect(texteInterventionReporter({ categorie: "insolite", difficulte: 2, funFact: "Un record vieux de 40 ans !" }, 4)).toBe("Un record vieux de 40 ans !");
+    expect(texteInterventionReporter({ categorie: "tech", difficulte: 3 }, 8)).toContain("niveau expert");
+    expect(texteInterventionReporter({ categorie: "france", difficulte: 1 }, 1, true)).toContain("Flash info");
+    expect(texteInterventionReporter({ categorie: "france", difficulte: 1 }, 2, false)).toBeNull();
+  });
+
+  it("intègre l'accroche quotidienne et le préfixe édition spéciale dans l'intro", () => {
+    expect(textesIntro("10 défis pour briller au café !")).toContain("10 défis pour briller au café !");
+    expect(textesIntro("Grosse actu aujourd'hui !", true)).toContain("Flash info ! Édition spéciale !");
   });
 });

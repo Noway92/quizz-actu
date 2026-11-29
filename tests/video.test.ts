@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calculerMinutage, FPS, progressionChrono, secondesCritiques } from "../video/minutage";
+import { choisirPosePigeon, choisirScenette, RANGS_REDACTION } from "../video/scenettes";
 import type { DonneesVideo } from "../video/types";
 import { texteLecture, texteReponse } from "../src/voix/textes";
 
@@ -73,5 +74,32 @@ describe("chrono de 3 secondes", () => {
     const a = calculerMinutage({ ...base, dureeChrono: 5 }).questions[0].duree;
     const b = calculerMinutage({ ...base, dureeChrono: 3 }).questions[0].duree;
     expect(a - b).toBe(2 * FPS);
+  });
+
+  it("planifie l'intervention audio reporter après la réponse quand présente", () => {
+    const base = donnees(1);
+    const sans = calculerMinutage(base).questions[0];
+    const avec = calculerMinutage({
+      ...base,
+      questions: [{ ...base.questions[0], audioReporter: audio(2.5) }],
+    }).questions[0];
+    expect(sans.debutVoixReporter).toBeUndefined();
+    expect(avec.debutVoixReporter).toBeGreaterThan(avec.debutVoixReponse);
+    expect(avec.duree).toBeGreaterThan(sans.duree);
+  });
+});
+
+describe("scénettes du Pigeon et grille des rangs", () => {
+  it("choisit renverse-insolite pour insolite et relais-duo seulement quand le plan le demande", () => {
+    expect(choisirScenette({ index: 4, categorie: "insolite", difficulte: 2 })).toBe("renverse-insolite");
+    expect(choisirScenette({ index: 2, categorie: "tech", difficulte: 1, relais: true })).toBe("relais-duo");
+    expect(choisirScenette({ index: 2, categorie: "tech", difficulte: 1 })).not.toBe("relais-duo");
+  });
+
+  it("adapte la pose du Pigeon selon le chrono critique et le mode reporter", () => {
+    expect(choisirPosePigeon({ scenette: "classique-agrandi", categorie: "sport", enChrono: true, enChronoCritique: true, revele: false, voixEnCours: false, estReporter: false, index: 0 })).toBe("stresse");
+    expect(choisirPosePigeon({ scenette: "classique-agrandi", categorie: "sport", enChrono: false, enChronoCritique: false, revele: true, voixEnCours: true, estReporter: true, index: 0 })).toBe("parle");
+    expect(RANGS_REDACTION).toHaveLength(4);
+    expect(RANGS_REDACTION[3].titre).toBe("Rédac' chef");
   });
 });

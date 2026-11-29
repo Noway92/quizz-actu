@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LISTE_ACCESSOIRES, MAX_ACCESSOIRES } from "../../config/tenues.js";
+import { estAccrocheValide } from "./accroche.js";
 
 export const categories = ["france", "monde", "sport", "tech", "culture", "insolite", "economie", "politique"] as const;
 
@@ -17,8 +18,20 @@ export const questionSchema = z.object({
   difficulte: z.number().int().min(1).max(3),
   motsCleImage: z.string().max(60),
   accessoires: z.array(z.enum(LISTE_ACCESSOIRES)).max(MAX_ACCESSOIRES),
+  funFact: texteLatin(120, 5).optional(),
 });
 export type Question = z.infer<typeof questionSchema>;
+
+export const accrocheSchema = z.object({
+  accroche: texteLatin(80, 6).refine((s) => estAccrocheValide(s), "accroche interdite ou trop longue"),
+});
+
+export const editionQuizSchema = z.object({
+  date: z.string(),
+  accroche: texteLatin(80, 6).refine((s) => estAccrocheValide(s), "accroche invalide").optional(),
+  editionSpeciale: z.boolean().optional(),
+  questions: z.array(questionSchema),
+});
 
 export const verificationSchema = z.object({
   bonneReponseJuste: z.boolean(),

@@ -1,8 +1,12 @@
 export const LETTRES = ["A", "B", "C", "D"];
 
-export const textesIntro = () => "[emotion=excited]Tu te crois à l'affût de l'actu ? Prouve-le en dix questions ! C'est parti !";
+export const textesIntro = (accroche?: string, editionSpeciale = false) => {
+  const corps = accroche?.trim() || "Tu te crois à l'affût de l'actu ? Prouve-le en dix questions !";
+  const prefixe = editionSpeciale ? "Flash info ! Édition spéciale ! " : "";
+  return `[emotion=excited]${prefixe}${corps} C'est parti !`;
+};
 
-export const textesOutro = () => "[emotion=excited]Dis-moi ton score en commentaire, et rendez-vous demain pour un nouveau quiz !";
+export const textesOutro = () => "[emotion=excited]Dis-moi ton score et ton rang en commentaire, et rendez-vous demain à huit heures !";
 
 // Des ordinaux plutôt que « Question six. » : un chiffre isolé est lu à l'anglaise ou de travers par la synthèse.
 const ORDINAUX = ["", "Première", "Deuxième", "Troisième", "Quatrième", "Cinquième", "Sixième", "Septième", "Huitième", "Neuvième"];

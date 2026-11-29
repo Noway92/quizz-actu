@@ -5,12 +5,13 @@ import { dateDuQuiz, dossierDuJour, ecrireSortie } from "../collecte/articles.js
 import { consommationDuJour } from "../lib/mistral.js";
 import { enParallele } from "../lib/parallele.js";
 import { ordonnerQuiz } from "./composition.js";
-import { genererQuestion, preparerContexte } from "./generation.js";
+import { genererAccroche, genererQuestion, preparerContexte } from "./generation.js";
 import { choisirSujets, cibleDifficulte, panierDe, typeQuestion, type Candidat } from "./selection.js";
 import { chargerCandidats, enregistrerQuiz, type QuestionFinale } from "./stockage.js";
 
 const sansBase = process.argv.includes("--sans-base");
 const forcer = process.argv.includes("--forcer");
+const editionSpeciale = process.argv.includes("--edition-speciale");
 const date = dateDuQuiz();
 const fichierQuiz = join(dossierDuJour(), "quiz.json");
 
@@ -77,7 +78,8 @@ if (questions.length < reglages.nombreQuestions) {
 }
 
 const quiz = ordonnerQuiz(questions);
-await ecrireSortie("quiz.json", { date, questions: quiz });
+const accroche = await genererAccroche(quiz, date);
+await ecrireSortie("quiz.json", { date, accroche, editionSpeciale, questions: quiz });
 if (!sansBase) await enregistrerQuiz(date, quiz);
 
 const apres = await consommationDuJour();

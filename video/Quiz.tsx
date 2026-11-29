@@ -4,6 +4,7 @@ import { Intro, Outro } from "./composants/Ecrans";
 import { Question } from "./composants/Question";
 import { calculerMinutage, volumeMusique } from "./minutage";
 import { chargerPolices } from "./theme";
+import { planifierTenues, tenueDeLaQuestion } from "./tenues";
 import type { DonneesVideo } from "./types";
 
 const COULEUR_ACCUEIL = "#2563eb";
@@ -15,19 +16,44 @@ export const Quiz = (donnees: DonneesVideo) => {
   }, [pret]);
 
   const m = calculerMinutage(donnees);
+  const plan = planifierTenues(donnees.date, donnees.questions);
   return (
     <>
       {donnees.musique ? <Audio src={staticFile(donnees.musique.fichier)} volume={(frame) => volumeMusique(frame, m, donnees)} loop /> : null}
       <Sequence from={m.intro.debut} durationInFrames={m.intro.duree}>
-        <Intro date={donnees.date} couleur={COULEUR_ACCUEIL} audio={donnees.audioIntro} />
+        <Intro
+          date={donnees.date}
+          couleur={COULEUR_ACCUEIL}
+          audio={donnees.audioIntro}
+          accroche={donnees.accroche}
+          editionSpeciale={donnees.editionSpeciale}
+          tenue={plan.base}
+        />
       </Sequence>
       {donnees.questions.map((q, i) => (
         <Sequence key={i} from={m.questions[i].debut} durationInFrames={m.questions[i].duree}>
-          <Question q={q} m={m.questions[i]} index={i} couleur={donnees.couleurs[q.categorie] ?? COULEUR_ACCUEIL} dureeChrono={donnees.dureeChrono} date={donnees.date} />
+          <Question
+            q={q}
+            m={m.questions[i]}
+            index={i}
+            total={donnees.questions.length}
+            couleur={donnees.couleurs[q.categorie] ?? COULEUR_ACCUEIL}
+            dureeChrono={donnees.dureeChrono}
+            tenue={tenueDeLaQuestion(plan, i)}
+            tenuePrecedente={i > 0 ? tenueDeLaQuestion(plan, i - 1) : plan.base}
+            relais={plan.relais[i]}
+            editionSpeciale={donnees.editionSpeciale}
+          />
         </Sequence>
       ))}
       <Sequence from={m.outro.debut} durationInFrames={m.outro.duree}>
-        <Outro date={donnees.date} couleur={COULEUR_ACCUEIL} audio={donnees.audioOutro} />
+        <Outro
+          date={donnees.date}
+          couleur={COULEUR_ACCUEIL}
+          audio={donnees.audioOutro}
+          editionSpeciale={donnees.editionSpeciale}
+          tenue={tenueDeLaQuestion(plan, donnees.questions.length - 1)}
+        />
       </Sequence>
     </>
   );

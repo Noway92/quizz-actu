@@ -2,8 +2,9 @@ import { reglages } from "../../config/reglages.js";
 import { ACCROCHES, DESCRIPTIONS_ACCESSOIRES, LISTE_ACCESSOIRES } from "../../config/tenues.js";
 import { texteArticle } from "../collecte/texte-article.js";
 import { demanderJson } from "../lib/mistral.js";
+import { accrocheParDefaut, estAccrocheValide } from "./accroche.js";
 import { citationPresente, problemesQuestion } from "./filtres.js";
-import { questionSchema, verificationAcceptee, verificationSchema, type Question, type Verification } from "./schema.js";
+import { accrocheSchema, questionSchema, verificationAcceptee, verificationSchema, type Question, type Verification } from "./schema.js";
 import type { Candidat } from "./selection.js";
 
 const LISTE_ACCESSOIRES_PROMPT = LISTE_ACCESSOIRES.map((a) => `- ${a} (${ACCROCHES[a]}) : ${DESCRIPTIONS_ACCESSOIRES[a]}`).join("\n");
@@ -70,7 +71,8 @@ export async function genererQuestion(
           `Type de question souhaité : « ${cible.type} » (si l'article ne s'y prête pas, choisis le type le plus proche).\n\n` +
           `Article(s) :\n${contexte.texte}\n\nÉcris UNE question. "citation" doit recopier mot pour mot une phrase de l'article qui prouve la bonne réponse. ` +
           `"difficulte" vaut ${cible.difficulte}.\n` +
-          `Pour "accessoires" (0 à 2 éléments), choisis uniquement parmi cette liste fermée si cela colle au sujet (sinon []), jamais deux pièces sur le même point d'accroche, rien de politique :\n${LISTE_ACCESSOIRES_PROMPT}`,
+          `Pour "accessoires" (0 à 2 éléments), choisis uniquement parmi cette liste fermée. Le Pigeon garde le même chapeau toute la vidéo et n'en change que 2 fois au plus : ajoute un CHAPEAU (point d'accroche "tete") seulement si le sujet impose un look très marqué. Ajoute au plus 1 OBJET (autre point d'accroche) uniquement s'il a un lien évident avec la question. Dans le doute, renvoie []. Jamais deux pièces sur le même point d'accroche, rien de politique :\n${LISTE_ACCESSOIRES_PROMPT}\n` +
+          `Champ optionnel "funFact" : uniquement si la catégorie est "insolite" ou si l'article contient un chiffre/détail surprenant, une phrase très courte (≤ 100 caractères) pour l'intervention reporter du Pigeon (sinon omets-le).`,
         effortRaisonnement,
         temperature: 0.4,
       });
@@ -108,4 +110,35 @@ export async function genererQuestion(
     }
   }
   return null;
+}
+
+const ANGLES_ACCROCHE = [
+  "une question choc courte qui pique la curiosité sur un sujet du jour",
+  "un teasing dynamique autour d'un chiffre ou d'un fait surprenant du jour",
+  "un défi direct et rythmé pour tester sa culture actu",
+  "un clin d'œil malicieux du Pigeon reporter qui lance le quiz",
+] as const;
+
+export async function genererAccroche(questions: Pick<Question, "question" | "categorie">[], date: string): Promise<string> {
+  const angle = ANGLES_ACCROCHE[date.split("").reduce((s, c) => s + c.charCodeAt(0), 0) % ANGLES_ACCROCHE.length];
+  const resume = questions.slice(0, 5).map((q, i) => `${i + 1}. [${q.categorie}] ${q.question}`).join("\n");
+  try {
+    const resultat = await demanderJson({
+      modele: reglages.mistral.modeleTexteLeger,
+      schema: accrocheSchema,
+      nomSchema: "accroche",
+      systeme:
+        "Tu écris UNE accroche d'ouverture ultra-courte (maximum 10 mots, 70 caractères) pour une vidéo TikTok de quiz d'actualité en français.\n" +
+        "Règles strictes :\n" +
+        "- Ne JAMAIS utiliser la formulation « Tu fais combien ? » ni aucune variante.\n" +
+        "- Aucune politique, aucun sujet sensible.\n" +
+        "- Ton vivant, naturel, direct, sans guillemets autour de la phrase.",
+      utilisateur: `Format souhaité aujourd'hui : ${angle}.\n\nAperçu des sujets du jour :\n${resume}\n\nÉcris l'accroche.`,
+      temperature: 0.7,
+    });
+    if (estAccrocheValide(resultat.accroche)) return resultat.accroche.trim();
+  } catch {
+    // Repli silencieux sur l'accroche déterministe du jour.
+  }
+  return accrocheParDefaut(date);
 }

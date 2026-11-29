@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { accrocheParDefaut, estAccrocheValide, resoudreAccroche } from "../src/quiz/accroche.js";
 import { ordonnerQuiz } from "../src/quiz/composition.js";
 import { citationPresente, estPolitique, estSensible, problemesQuestion } from "../src/quiz/filtres.js";
-import { questionSchema, verificationAcceptee } from "../src/quiz/schema.js";
+import { editionQuizSchema, questionSchema, verificationAcceptee } from "../src/quiz/schema.js";
 import { titreCoherent, verifierGroupe } from "../src/quiz/regroupement.js";
 import { choisirSujets, cibleDifficulte, estEligible, panierDe, type Candidat } from "../src/quiz/selection.js";
 
@@ -139,6 +140,13 @@ describe("schéma de question", () => {
   it("accepte une question valide", () => {
     expect(questionSchema.safeParse(base).success).toBe(true);
     expect(questionSchema.safeParse({ ...base, accessoires: [] }).success).toBe(true);
+    expect(questionSchema.safeParse({ ...base, funFact: "C'est la première fois en 20 ans !" }).success).toBe(true);
+  });
+
+  it("valide une édition complète avec accroche et mode édition spéciale", () => {
+    expect(editionQuizSchema.safeParse({ date: "2026-11-28", accroche: "10 défis actu pour briller au café !", editionSpeciale: true, questions: [base] }).success).toBe(true);
+    expect(editionQuizSchema.safeParse({ date: "2026-11-28", questions: [base] }).success).toBe(true);
+    expect(editionQuizSchema.safeParse({ date: "2026-11-28", accroche: "Tu fais combien aujourd'hui ?", questions: [base] }).success).toBe(false);
   });
 
   it("refuse 3 choix, une réponse hors bornes, des accessoires invalides et des caractères non latins", () => {
@@ -181,5 +189,26 @@ describe("regroupement : garde-fous", () => {
     const membres = [art("Un chat retrouvé sous les décombres à New York")];
     expect(titreCoherent("Un panneau solaire volé en Corse-du-Sud", membres)).toBe(membres[0].titre);
     expect(titreCoherent("Chat retrouvé après l'effondrement à New York", membres)).toContain("Chat retrouvé");
+  });
+});
+
+describe("accroche dynamique quotidienne", () => {
+  it("refuse « Tu fais combien ? », la politique et les sujets sensibles", () => {
+    expect(estAccrocheValide("Tu fais combien ?")).toBe(false);
+    expect(estAccrocheValide("Alors, tu fais combien sur 10 ?")).toBe(false);
+    expect(estAccrocheValide("Combien tu fais aujourd'hui ?")).toBe(false);
+    expect(estAccrocheValide("Élection présidentielle : le quiz")).toBe(false);
+    expect(estAccrocheValide("Un attentat secoue la capitale")).toBe(false);
+    expect(estAccrocheValide("L'actu du jour en 10 défis chrono !")).toBe(true);
+  });
+
+  it("fournit un repli déterministe varié sans jamais utiliser « Tu fais combien ? »", () => {
+    const a = resoudreAccroche(undefined, "2026-11-28");
+    const b = resoudreAccroche("Tu fais combien ?", "2026-11-28");
+    const c = resoudreAccroche("Un record fou en 10 questions !", "2026-11-28");
+    expect(a).toBe(accrocheParDefaut("2026-11-28"));
+    expect(b).toBe(a);
+    expect(c).toBe("Un record fou en 10 questions !");
+    expect(a.toLowerCase()).not.toContain("tu fais combien");
   });
 });
