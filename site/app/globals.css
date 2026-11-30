@@ -1913,7 +1913,7 @@ figcaption {
 }
 
 /* =========================================================
-   Vestiaire 2.5D & Garde-robe (/pigeon)
+   Mon Pigeon : Carte de Presse, Studio & Garde-robe (/pigeon)
    ========================================================= */
 .formulaire-ligne {
   display: flex;
@@ -1940,11 +1940,12 @@ figcaption {
   min-width: 170px;
 }
 
-.poses-ligne {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
+.champ-compact {
+  padding: 5px 10px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  min-width: 140px;
+  max-width: 200px;
 }
 
 .puce {
@@ -1965,24 +1966,133 @@ figcaption {
   box-shadow: 2px 2px 0 var(--encre);
 }
 
-.stats-grille {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+/* Bandeau Carte de Presse */
+.carte-presse {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px 24px;
+  padding: 16px 22px;
+  background: var(--papier);
+}
+
+.presse-identite {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.presse-tampon {
+  background: var(--jaune);
+  color: var(--encre);
+  border: 2.5px solid var(--encre);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  box-shadow: 3px 3px 0 var(--encre);
+  transform: rotate(-3deg);
+  flex-shrink: 0;
+}
+
+.presse-nom-bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.presse-ligne-nom {
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
 
-.stat-boite {
+.presse-pseudo {
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.2px;
+}
+
+.presse-editer {
+  background: var(--creme);
+  border: 2px solid var(--encre);
+  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.presse-editer:hover {
+  background: var(--jaune);
+  transform: translateY(-1px);
+}
+
+.presse-form-pseudo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bouton-mini {
+  background: var(--jaune);
+  color: var(--encre);
+  border: 2px solid var(--encre);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 0.82rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+.bouton-mini-clair {
+  background: #fff;
+}
+
+.presse-grade {
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0.72;
+}
+
+.presse-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.presse-stat {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  min-width: 68px;
+  padding: 7px 12px;
   background: var(--creme);
   border: 2px solid var(--encre);
   border-radius: 10px;
-  padding: 8px 4px;
+}
+.presse-stat strong {
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
+.presse-stat span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.72;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
 }
 
+/* Disposition Studio + Garde-robe */
 .vestiaire-grille {
   display: grid;
   grid-template-columns: 1fr;
@@ -1990,240 +2100,534 @@ figcaption {
   align-items: start;
 }
 
-@media (min-width: 840px) {
+@media (min-width: 880px) {
   .vestiaire-grille {
-    grid-template-columns: 340px minmax(0, 1fr);
+    grid-template-columns: 350px minmax(0, 1fr);
   }
-  .cabine-colonne {
+  .studio-colonne {
     position: sticky;
     top: 20px;
   }
 }
 
-.cabine-scene {
-  width: 100%;
-  max-width: 300px;
-  perspective: 900px;
-  cursor: pointer;
-  user-select: none;
-  touch-action: none;
+/* Studio du Pigeon (colonne gauche) */
+.studio-colonne {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
 }
 
-.cabine-carte-25d {
+.studio-scene {
   position: relative;
-  overflow: hidden;
-  border-radius: 18px;
-  border: 3px solid var(--encre);
-  background: radial-gradient(circle at 50% 42%, #fff8dc 0%, #ffe699 100%);
-  box-shadow: 7px 7px 0 var(--encre);
-  padding: 18px 12px 28px;
-  transform-style: preserve-3d;
-  transition: transform 0.14s ease-out;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 310px;
+  border-radius: 16px;
+  border: 2.5px solid var(--encre);
+  background:
+    radial-gradient(circle at 50% 38%, #fffdf5 0%, #fff1c2 62%, #f7e1a0 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: inset 0 -10px 24px rgba(180, 130, 30, 0.14);
 }
 
-.cabine-carte-25d.rebond .cabine-pigeon-couche {
-  animation: pigeon-saut 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+.studio-halo {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 70%);
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.studio-pigeon {
+  position: relative;
+  z-index: 2;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.studio-scene.rebond .studio-pigeon {
+  animation: pigeon-saut 0.52s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes pigeon-saut {
-  0% { transform: translateZ(34px) translateY(0) scale(1); }
-  40% { transform: translateZ(48px) translateY(-18px) scale(1.06); }
-  100% { transform: translateZ(34px) translateY(0) scale(1); }
+  0% { transform: translateY(0) scale(1); }
+  38% { transform: translateY(-16px) scale(1.05); }
+  100% { transform: translateY(0) scale(1); }
 }
 
-.cabine-rayons {
-  position: absolute;
-  inset: -45%;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 198, 26, 0.35) 0deg 15deg, transparent 15deg 30deg);
-  transform: translate(var(--px, 0px), var(--py, 0px));
-  transition: transform 0.14s ease-out;
-  pointer-events: none;
-}
-
-.cabine-lumiere {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at var(--lx, 50%) var(--ly, 30%), rgba(255, 255, 255, 0.65), transparent 58%);
-  pointer-events: none;
-}
-
-.cabine-pigeon-couche {
-  position: relative;
-  z-index: 2;
-  transform: translateZ(34px);
-  filter: drop-shadow(0 12px 10px rgba(20, 20, 20, 0.2));
-}
-
-.mascotte-25d {
+.studio-svg {
   display: block;
-  width: 230px;
-  height: 230px;
+  width: 236px;
+  height: 236px;
+  filter: drop-shadow(0 10px 10px rgba(20, 20, 20, 0.14));
 }
 
-.cabine-indice {
+.studio-socle {
   position: absolute;
-  bottom: 7px;
-  right: 11px;
+  bottom: 22px;
+  width: 146px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.11);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.studio-badge-apercu {
+  position: absolute;
+  top: 10px;
+  left: 10px;
   z-index: 3;
-  font-size: 0.72rem;
-  font-weight: 800;
-  opacity: 0.7;
-}
-
-.bandeau-apercu {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
   background: #e0f2fe;
+  color: #0369a1;
   border: 2px solid var(--encre);
-  border-radius: 10px;
-  padding: 8px 12px;
-  font-size: 0.88rem;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.74rem;
+  font-weight: 900;
+  box-shadow: 2px 2px 0 var(--encre);
 }
-.bandeau-apercu p { margin: 2px 0 0; }
 
-.garde-robe-entete h2 { margin: 0 0 4px; }
-.garde-robe-entete p { margin: 0; }
+/* Sélecteur d'expression compact */
+.studio-poses {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pose-pastille {
+  width: 42px;
+  height: 38px;
+  border-radius: 10px;
+  border: 2px solid var(--encre);
+  background: #fff;
+  font-size: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+.pose-pastille:hover {
+  background: var(--creme);
+  transform: translateY(-1px);
+}
+.pose-pastille.actif {
+  background: var(--jaune);
+  box-shadow: 2.5px 2.5px 0 var(--encre);
+}
+
+/* Emplacements équipés sous le Pigeon */
+.studio-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.studio-slots-label {
+  font-size: 0.75rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  opacity: 0.65;
+}
 
 .slots-actifs {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-top: 14px;
+  gap: 8px;
 }
 
 .slot-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 2px dashed var(--encre);
+  padding: 7px 10px;
+  border-radius: 11px;
+  border: 2px solid rgba(20, 20, 20, 0.22);
   background: var(--creme);
   color: var(--encre);
-  min-height: 52px;
+  min-height: 48px;
+  min-width: 0;
+}
+.slot-item.vide {
+  opacity: 0.72;
+}
+.slot-plus {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: rgba(20, 20, 20, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  flex-shrink: 0;
 }
 .slot-item.actif {
-  border-style: solid;
+  border-color: var(--encre);
+  background: var(--jaune-doux);
+  box-shadow: 2.5px 2.5px 0 var(--encre);
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.slot-item.actif:hover {
   background: var(--jaune);
-  box-shadow: 3px 3px 0 var(--encre);
-  cursor: pointer;
+  transform: translateY(-1px);
 }
-.slot-nom { font-size: 0.86rem; font-weight: 800; flex: 1; text-align: left; }
-.slot-retirer { font-weight: 900; opacity: 0.7; }
-
-.onglets-garde-robe {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
+.slot-icone {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
-
-.onglet-bouton {
-  background: #fff;
-  color: var(--encre);
-  border: 2px solid var(--encre);
-  border-radius: 999px;
-  padding: 6px 13px;
-  font-size: 0.84rem;
+.slot-nom {
+  font-size: 0.8rem;
   font-weight: 800;
-  cursor: pointer;
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.onglet-bouton.actif {
-  background: var(--encre);
-  color: #fff;
+.slot-retirer {
+  font-size: 0.78rem;
+  font-weight: 900;
+  opacity: 0.55;
+  flex-shrink: 0;
 }
 
-.grille-accessoires-visuelle {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.carte-objet {
+/* Fiche d'inspection d'un objet verrouillé */
+.fiche-apercu {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  text-align: center;
-  padding: 12px 10px;
-  border: 2.5px solid var(--encre);
+  gap: 10px;
+  background: #f0f9ff;
+  border: 2px solid var(--encre);
   border-radius: 12px;
-  background: #fff;
-  color: var(--encre);
-  cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-.carte-objet:hover {
-  transform: translateY(-2px);
-  box-shadow: 4px 4px 0 var(--encre);
-}
-.carte-objet.verrouille {
-  background: #faf7f0;
-  border-style: dashed;
-}
-.carte-objet.en-apercu {
-  background: #e0f2fe;
-  border-style: solid;
-  box-shadow: 4px 4px 0 #0284c7;
-}
-.carte-objet.equipe {
-  background: var(--jaune);
-  box-shadow: 4px 4px 0 var(--encre);
+  padding: 12px;
+  box-shadow: 3px 3px 0 #0284c7;
 }
 
-.carte-objet-haut {
-  width: 100%;
+.fiche-apercu-haut {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fiche-apercu-icone {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  background: #fff;
+  border: 2px solid var(--encre);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.fiche-apercu-texte {
+  flex: 1;
+  min-width: 0;
+}
+
+.fiche-apercu-titre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fiche-apercu-slot {
+  font-size: 0.68rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  background: #fff;
+  border: 1.5px solid var(--encre);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+.fiche-apercu-texte p {
+  margin: 3px 0 0;
+  line-height: 1.3;
+}
+
+.fiche-apercu-fermer {
+  background: #fff;
+  border: 2px solid var(--encre);
+  border-radius: 8px;
+  width: 26px;
+  height: 26px;
+  font-size: 0.75rem;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Garde-robe moderne (colonne droite) */
+.garde-robe-colonne {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+}
+
+.garde-robe-haut {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 4px;
-  font-size: 0.7rem;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.garde-robe-haut h2 {
+  margin: 0 0 2px;
+  font-size: 1.3rem;
+}
+
+.garde-robe-haut p {
+  margin: 0;
+}
+
+.garde-robe-compteur {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  min-width: 110px;
+}
+
+.garde-robe-compteur-texte {
+  font-size: 0.9rem;
   font-weight: 800;
 }
+.garde-robe-compteur-texte strong {
+  font-size: 1.15rem;
+  font-weight: 900;
+}
+.garde-robe-compteur-texte span {
+  opacity: 0.65;
+}
 
-.objet-slot { opacity: 0.72; }
-.objet-badge {
+.garde-robe-jauge {
+  width: 110px;
+  height: 8px;
   background: var(--creme);
-  border: 1.5px solid var(--encre);
+  border: 2px solid var(--encre);
   border-radius: 999px;
-  padding: 1px 6px;
-}
-.carte-objet.equipe .objet-badge,
-.carte-objet.en-apercu .objet-badge {
-  background: #fff;
+  overflow: hidden;
 }
 
-.objet-vignette {
-  width: 78px;
-  height: 78px;
+.garde-robe-jauge-remplie {
+  height: 100%;
+  background: var(--jaune);
+  transition: width 0.25s ease;
+}
+
+/* Barre d'onglets segmentée */
+.onglets-segment {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 5px;
+  background: var(--creme);
+  border: 2px solid var(--encre);
+  border-radius: 14px;
+}
+
+.onglet-seg-btn {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--encre);
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.onglet-seg-btn:hover {
+  background: rgba(255, 255, 255, 0.65);
+}
+.onglet-seg-btn.actif {
+  background: #fff;
+  border-color: var(--encre);
+  box-shadow: 2px 2px 0 var(--encre);
+}
+
+/* Grille de tuiles carrées épurées */
+.grille-dressing {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 12px;
+}
+
+.tuile-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 10px 12px;
+  min-height: 136px;
+  border-radius: 15px;
+  border: 2.5px solid var(--encre);
+  background: #fff;
+  color: var(--encre);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.tuile-item:hover {
+  transform: translateY(-3px);
+  box-shadow: 4px 4px 0 var(--encre);
+}
+
+.tuile-item.debloque {
+  background: #fff;
+  box-shadow: 2.5px 2.5px 0 rgba(20, 20, 20, 0.15);
+}
+
+.tuile-item.equipe {
+  background: var(--jaune);
+  box-shadow: 4px 4px 0 var(--encre);
+}
+
+.tuile-item.verrouille {
+  background: #f8f2e4;
+  border-color: rgba(20, 20, 20, 0.28);
+}
+
+.tuile-item.verrouille:hover {
+  border-color: var(--encre);
+  background: #fffdf7;
+}
+
+.tuile-item.en-apercu {
+  background: #e0f2fe;
+  border-color: var(--encre);
+  box-shadow: 4px 4px 0 #0284c7;
+}
+
+.tuile-visuel {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: var(--creme);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--creme);
-  border: 2px solid rgba(20, 20, 20, 0.14);
-  border-radius: 12px;
-  padding: 4px;
-}
-.objet-vignette.silhouette {
-  filter: grayscale(1) opacity(0.55);
-}
-.carte-objet.en-apercu .objet-vignette.silhouette {
-  filter: none;
+  transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
 }
 
-.objet-condition {
+.tuile-item.equipe .tuile-visuel {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.tuile-item.en-apercu .tuile-visuel {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.tuile-item.verrouille .tuile-visuel {
+  background: rgba(255, 255, 255, 0.55);
+  filter: saturate(0.35);
+  opacity: 0.72;
+}
+
+.tuile-item.verrouille:hover .tuile-visuel,
+.tuile-item.en-apercu .tuile-visuel {
+  filter: none;
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.tuile-item:hover .tuile-visuel {
+  transform: scale(1.06);
+}
+
+.tuile-nom {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tuile-item.verrouille .tuile-nom {
+  opacity: 0.75;
+}
+
+/* Pastille d'état en coin */
+.tuile-etat {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid var(--encre);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 900;
+  z-index: 2;
+}
+
+.tuile-etat-equipe {
+  background: var(--vert);
+  color: #fff;
+}
+
+.tuile-etat-apercu {
+  background: #0284c7;
+  color: #fff;
+}
+
+.tuile-etat-verrou {
+  background: #fff;
+  border-color: rgba(20, 20, 20, 0.32);
+  font-size: 0.66rem;
+}
+
+/* Fine barre de progression collée tout en bas d'une tuile verrouillée */
+.tuile-jauge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(20, 20, 20, 0.1);
+}
+
+.tuile-jauge-remplie {
+  display: block;
+  height: 100%;
+  background: var(--vert);
 }
 
 .barre-progres-bloc {
@@ -2251,8 +2655,33 @@ figcaption {
   font-weight: 900;
 }
 
-.acc-nom { font-weight: 900; font-size: 0.9rem; line-height: 1.2; }
-.acc-statut { font-size: 0.75rem; opacity: 0.78; line-height: 1.25; }
+@media (max-width: 640px) {
+  .carte-presse {
+    padding: 14px 16px;
+  }
+  .presse-stats {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .presse-stat {
+    min-width: 0;
+    padding: 6px 4px;
+  }
+  .grille-dressing {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .tuile-item {
+    min-height: 122px;
+    padding: 12px 6px 10px;
+  }
+  .tuile-visuel {
+    width: 62px;
+    height: 62px;
+  }
+}
 
 .transfert-details {
   border-top-width: 3px;

@@ -18,12 +18,12 @@ import {
   type RegleAccessoire,
 } from "@/lib/profil";
 
-const POSES: { id: PosePigeonSite; nom: string }[] = [
-  { id: "salut", nom: "Salut" },
-  { id: "content", nom: "Content" },
-  { id: "reflechit", nom: "Réfléchit" },
-  { id: "surpris", nom: "Surpris" },
-  { id: "stresse", nom: "Stressé" },
+const POSES: { id: PosePigeonSite; icone: string; nom: string }[] = [
+  { id: "salut", icone: "👋", nom: "Salut" },
+  { id: "content", icone: "😄", nom: "Content" },
+  { id: "reflechit", icone: "🤔", nom: "Réfléchit" },
+  { id: "surpris", icone: "😮", nom: "Surpris" },
+  { id: "stresse", icone: "😰", nom: "Stressé" },
 ];
 
 type Onglet = "tous" | "tete" | "cou-torse" | "main" | "sol" | "saisons";
@@ -37,14 +37,14 @@ const ONGLETS: { id: Onglet; icone: string; nom: string }[] = [
   { id: "saisons", icone: "🎉", nom: "Saisons" },
 ];
 
-const BADGE_EMPLACEMENT: Record<Accroche, string> = {
-  tete: "🎩 Tête",
-  cou: "🧣 Cou",
-  torse: "🎖️ Torse",
-  mainDroite: "✋ Main",
-  mainGauche: "✋ Main",
-  dos: "🎒 Dos",
-  sol: "🌍 Sol",
+const NOM_EMPLACEMENT: Record<Accroche, string> = {
+  tete: "Tête",
+  cou: "Cou",
+  torse: "Torse",
+  mainDroite: "Main",
+  mainGauche: "Main",
+  dos: "Dos",
+  sol: "Sol",
 };
 
 const REGLE_PAR_ID = new Map(REGLES_ACCESSOIRES.map((r) => [r.id, r]));
@@ -68,17 +68,15 @@ function construireApercu(equipes: Accessoire[], apercu: Accessoire | null): Acc
 
 export function Vestiaire() {
   const [profil, setProfil] = useState<ProfilJoueur>(PROFIL_VIDE);
+  const [editionPseudo, setEditionPseudo] = useState(false);
   const [pseudoSaisi, setPseudoSaisi] = useState(PROFIL_VIDE.pseudo);
   const [pose, setPose] = useState<PosePigeonSite>("salut");
   const [onglet, setOnglet] = useState<Onglet>("tous");
   const [apercu, setApercu] = useState<Accessoire | null>(null);
   const [rebond, setRebond] = useState(false);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, lx: 50, ly: 30 });
   const [codeImport, setCodeImport] = useState("");
   const [messageTransfert, setMessageTransfert] = useState<string | null>(null);
-  const [pseudoSauve, setPseudoSauve] = useState(false);
   const timerRebondRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const timerPseudoRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const p = chargerProfilLocal();
@@ -86,14 +84,13 @@ export function Vestiaire() {
     setPseudoSaisi(p.pseudo);
     return () => {
       if (timerRebondRef.current) clearTimeout(timerRebondRef.current);
-      if (timerPseudoRef.current) clearTimeout(timerPseudoRef.current);
     };
   }, []);
 
   const declencherRebond = () => {
     setRebond(true);
     if (timerRebondRef.current) clearTimeout(timerRebondRef.current);
-    timerRebondRef.current = setTimeout(() => setRebond(false), 650);
+    timerRebondRef.current = setTimeout(() => setRebond(false), 550);
   };
 
   const enregistrerPseudo = (e: React.FormEvent) => {
@@ -102,9 +99,7 @@ export function Vestiaire() {
     sauvegarderProfilLocal(maj);
     setProfil(maj);
     setPseudoSaisi(maj.pseudo);
-    setPseudoSauve(true);
-    if (timerPseudoRef.current) clearTimeout(timerPseudoRef.current);
-    timerPseudoRef.current = setTimeout(() => setPseudoSauve(false), 1800);
+    setEditionPseudo(false);
   };
 
   const cliquerAccessoire = (regle: RegleAccessoire) => {
@@ -125,23 +120,7 @@ export function Vestiaire() {
     const maj = equiperAccessoire(profil, id);
     sauvegarderProfilLocal(maj);
     setProfil(maj);
-  };
-
-  const bougerCabine = (e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-    setTilt({
-      rx: Math.round(-ny * 14 * 10) / 10,
-      ry: Math.round(nx * 16 * 10) / 10,
-      lx: Math.round(((nx + 1) / 2) * 100),
-      ly: Math.round(((ny + 1) / 2) * 100),
-    });
-  };
-
-  const quitterCabine = () => {
-    setTilt({ rx: 0, ry: 0, lx: 50, ly: 30 });
+    declencherRebond();
   };
 
   const copierSauvegarde = async () => {
@@ -174,36 +153,113 @@ export function Vestiaire() {
     [profil.accessoiresEquipes, apercu],
   );
 
-  const reglesFiltrees = useMemo(
-    () => REGLES_ACCESSOIRES.filter((r) => correspondOnglet(r, onglet)),
-    [onglet],
-  );
+  // Débloqués (et équipés) toujours en premier pour valoriser la collection du joueur.
+  const reglesFiltrees = useMemo(() => {
+    const liste = REGLES_ACCESSOIRES.filter((r) => correspondOnglet(r, onglet));
+    const rang = (id: Accessoire) => {
+      if (profil.accessoiresEquipes.includes(id)) return 0;
+      if (profil.accessoiresDebloques.includes(id)) return 1;
+      return 2;
+    };
+    return [...liste].sort((a, b) => rang(a.id) - rang(b.id));
+  }, [onglet, profil.accessoiresEquipes, profil.accessoiresDebloques]);
 
   const nbQuiz = Object.keys(profil.scores).length;
+  const nbDebloques = profil.accessoiresDebloques.length;
+  const totalAccessoires = REGLES_ACCESSOIRES.length;
+  const pctCollection = totalAccessoires > 0 ? Math.round((nbDebloques / totalAccessoires) * 100) : 0;
   const regleApercu = apercu ? REGLE_PAR_ID.get(apercu) ?? null : null;
   const poseAffichee: PosePigeonSite = rebond ? "content" : pose;
 
-  const styleFigurine = {
-    transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-    "--lx": `${tilt.lx}%`,
-    "--ly": `${tilt.ly}%`,
-    "--px": `${-tilt.ry * 0.7}px`,
-    "--py": `${tilt.rx * 0.7}px`,
-  } as React.CSSProperties;
+  const progressionApercu = useMemo(() => {
+    if (!regleApercu || !regleApercu.objectif || !regleApercu.categorie) return null;
+    const actuel = profil.bonnesParCategorie[regleApercu.categorie] ?? 0;
+    const pct = Math.min(100, Math.round((actuel / regleApercu.objectif) * 100));
+    return { actuel: Math.min(actuel, regleApercu.objectif), objectif: regleApercu.objectif, pct };
+  }, [regleApercu, profil.bonnesParCategorie]);
 
   return (
     <div className="pile">
+      {/* 1. Bandeau Carte de Presse */}
+      <header className="carte carte-presse">
+        <div className="presse-identite">
+          <span className="presse-tampon">PRESSE</span>
+          <div className="presse-nom-bloc">
+            {editionPseudo ? (
+              <form onSubmit={enregistrerPseudo} className="presse-form-pseudo">
+                <label htmlFor="pseudo" className="sr-only">Ton pseudo</label>
+                <input
+                  id="pseudo"
+                  type="text"
+                  maxLength={20}
+                  value={pseudoSaisi}
+                  onChange={(e) => setPseudoSaisi(e.target.value)}
+                  placeholder="Ton pseudo"
+                  className="champ champ-compact"
+                  autoFocus
+                />
+                <button type="submit" className="bouton-mini">OK</button>
+                <button
+                  type="button"
+                  className="bouton-mini bouton-mini-clair"
+                  aria-label="Annuler"
+                  title="Annuler"
+                  onClick={() => {
+                    setPseudoSaisi(profil.pseudo);
+                    setEditionPseudo(false);
+                  }}
+                >
+                  ✕
+                </button>
+              </form>
+            ) : (
+              <div className="presse-ligne-nom">
+                <strong className="presse-pseudo">{profil.pseudo}</strong>
+                <button
+                  type="button"
+                  className="presse-editer"
+                  onClick={() => setEditionPseudo(true)}
+                  title="Changer mon pseudo"
+                  aria-label="Changer mon pseudo"
+                >
+                  ✏️
+                </button>
+              </div>
+            )}
+            <span className="presse-grade">{gradeDuJoueur(profil)}</span>
+          </div>
+        </div>
+
+        <div className="presse-stats" aria-label="Tes statistiques">
+          <div className="presse-stat">
+            <strong>{nbQuiz}</strong>
+            <span>Quiz</span>
+          </div>
+          <div className="presse-stat">
+            <strong>🔥 {profil.serie} j</strong>
+            <span>Série</span>
+          </div>
+          <div className="presse-stat">
+            <strong>{profil.meilleurScore}/10</strong>
+            <span>Record</span>
+          </div>
+          <div className="presse-stat">
+            <strong>{profil.cartes.length}</strong>
+            <span>Cartes</span>
+          </div>
+        </div>
+      </header>
+
+      {/* 2. Studio + Garde-robe */}
       <div className="vestiaire-grille">
-        {/* Cabine d'essayage 2.5D interactive mise en valeur */}
-        <section className="carte centre cabine-colonne">
+        {/* Studio du Pigeon */}
+        <section className="carte studio-colonne" aria-label="Studio du Pigeon">
           <div
-            className="cabine-scene"
-            onPointerMove={bougerCabine}
-            onPointerLeave={quitterCabine}
+            className={`studio-scene ${rebond ? "rebond" : ""}`}
             onClick={declencherRebond}
             role="button"
             tabIndex={0}
-            aria-label="Incliner ou faire sauter ton Pigeon"
+            aria-label="Faire sauter ton Pigeon"
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
@@ -211,134 +267,150 @@ export function Vestiaire() {
               }
             }}
           >
-            <div className={`cabine-carte-25d ${rebond ? "rebond" : ""}`} style={styleFigurine}>
-              <div className="cabine-rayons" aria-hidden="true" />
-              <div className="cabine-lumiere" aria-hidden="true" />
-              <div className="cabine-pigeon-couche">
-                <PigeonSite pose={poseAffichee} taille={240} accessoires={accessoiresAffiches} className="mascotte-25d" />
-              </div>
-              <span className="cabine-indice">2.5D · Incline ou clique</span>
+            <div className="studio-halo" aria-hidden="true" />
+            <div className="studio-pigeon">
+              <PigeonSite
+                pose={poseAffichee}
+                taille={250}
+                accessoires={accessoiresAffiches}
+                suivreSouris={!rebond}
+                className="studio-svg"
+              />
             </div>
+            <div className="studio-socle" aria-hidden="true" />
+
+            {regleApercu ? (
+              <span className="studio-badge-apercu">👁 Aperçu</span>
+            ) : null}
           </div>
 
-          {regleApercu ? (
-            <div className="bandeau-apercu">
-              <div>
-                <strong>👁 Aperçu : {regleApercu.nom}</strong>
-                <p className="petit">{regleApercu.condition}</p>
-              </div>
-              <button type="button" className="bouton-secondaire" onClick={() => setApercu(null)}>
-                Quitter
-              </button>
-            </div>
-          ) : null}
-
-          <div className="poses-ligne" aria-label="Choisir une pose">
+          {/* Sélecteur de pose compact */}
+          <div className="studio-poses" role="radiogroup" aria-label="Expression du Pigeon">
             {POSES.map((p) => (
               <button
                 key={p.id}
                 type="button"
-                className={`puce ${pose === p.id ? "actif" : ""}`}
+                role="radio"
+                aria-checked={pose === p.id}
+                title={p.nom}
+                aria-label={p.nom}
+                className={`pose-pastille ${pose === p.id ? "actif" : ""}`}
                 onClick={() => setPose(p.id)}
               >
-                {p.nom}
+                <span aria-hidden="true">{p.icone}</span>
               </button>
             ))}
           </div>
 
-          <p className="badge-profil">{profil.pseudo} · {gradeDuJoueur(profil)}</p>
-
-          <form onSubmit={enregistrerPseudo} className="formulaire-ligne">
-            <label htmlFor="pseudo" className="sr-only">Ton pseudo</label>
-            <input
-              id="pseudo"
-              type="text"
-              maxLength={20}
-              value={pseudoSaisi}
-              onChange={(e) => setPseudoSaisi(e.target.value)}
-              placeholder="Ton pseudo"
-              className="champ"
-            />
-            <button type="submit" className="bouton-secondaire">
-              {pseudoSauve ? "✓ OK" : "Renommer"}
-            </button>
-          </form>
-
-          <div className="stats-grille">
-            <div className="stat-boite">
-              <strong>{nbQuiz}</strong>
-              <span className="petit">Quiz</span>
-            </div>
-            <div className="stat-boite">
-              <strong>{profil.serie} j</strong>
-              <span className="petit">Série</span>
-            </div>
-            <div className="stat-boite">
-              <strong>{profil.meilleurScore}/10</strong>
-              <span className="petit">Record</span>
-            </div>
-            <div className="stat-boite">
-              <strong>{profil.cartes.length}</strong>
-              <span className="petit">Cartes</span>
+          {/* Emplacements équipés */}
+          <div className="studio-slots">
+            <span className="studio-slots-label">Tenue équipée ({profil.accessoiresEquipes.length}/{MAX_ACCESSOIRES})</span>
+            <div className="slots-actifs">
+              {Array.from({ length: MAX_ACCESSOIRES }, (_, i) => {
+                const id = profil.accessoiresEquipes[i];
+                if (!id) {
+                  return (
+                    <div key={`vide-${i}`} className="slot-item vide">
+                      <span className="slot-plus" aria-hidden="true">+</span>
+                      <span className="petit">Emplacement libre</span>
+                    </div>
+                  );
+                }
+                const regle = REGLE_PAR_ID.get(id);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className="slot-item actif"
+                    onClick={() => retirerAccessoire(id)}
+                    title={`Retirer ${regle?.nom ?? id}`}
+                  >
+                    <span className="slot-icone">
+                      <VignetteAccessoire id={id} taille={30} />
+                    </span>
+                    <span className="slot-nom">{regle?.nom ?? id}</span>
+                    <span className="slot-retirer" aria-hidden="true">✕</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
+
+          {/* Fiche d'inspection quand on essaie un objet verrouillé */}
+          {regleApercu ? (
+            <div className="fiche-apercu">
+              <div className="fiche-apercu-haut">
+                <span className="fiche-apercu-icone">
+                  <VignetteAccessoire id={regleApercu.id} taille={40} />
+                </span>
+                <div className="fiche-apercu-texte">
+                  <div className="fiche-apercu-titre">
+                    <strong>{regleApercu.nom}</strong>
+                    <span className="fiche-apercu-slot">{NOM_EMPLACEMENT[ACCROCHES[regleApercu.id]]}</span>
+                  </div>
+                  <p className="petit">{regleApercu.condition}</p>
+                </div>
+                <button
+                  type="button"
+                  className="fiche-apercu-fermer"
+                  onClick={() => setApercu(null)}
+                  aria-label="Quitter l'aperçu"
+                  title="Quitter l'aperçu"
+                >
+                  ✕
+                </button>
+              </div>
+              {progressionApercu ? (
+                <div className="barre-progres-bloc">
+                  <div className="barre-progres">
+                    <div className="barre-progres-rempli" style={{ width: `${progressionApercu.pct}%` }} />
+                  </div>
+                  <span className="barre-progres-chiffre">
+                    {progressionApercu.actuel}/{progressionApercu.objectif}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </section>
 
-        {/* Garde-robe illustrée épurée */}
-        <section className="carte garde-robe-colonne">
-          <div className="garde-robe-entete">
-            <h2>Garde-robe</h2>
-            <p className="petit">
-              {profil.accessoiresDebloques.length}/{REGLES_ACCESSOIRES.length} débloqués · Clique sur un objet verrouillé pour l&apos;essayer.
-            </p>
+        {/* Garde-robe moderne */}
+        <section className="carte garde-robe-colonne" aria-label="Garde-robe">
+          <div className="garde-robe-haut">
+            <div>
+              <h2>Garde-robe</h2>
+              <p className="petit">Clique pour équiper ou essayer un accessoire verrouillé.</p>
+            </div>
+            <div className="garde-robe-compteur" aria-label={`${nbDebloques} accessoires débloqués sur ${totalAccessoires}`}>
+              <div className="garde-robe-compteur-texte">
+                <strong>{nbDebloques}</strong>
+                <span>/{totalAccessoires}</span>
+              </div>
+              <div className="garde-robe-jauge">
+                <div className="garde-robe-jauge-remplie" style={{ width: `${pctCollection}%` }} />
+              </div>
+            </div>
           </div>
 
-          {/* 2 slots actifs */}
-          <div className="slots-actifs">
-            {Array.from({ length: MAX_ACCESSOIRES }, (_, i) => {
-              const id = profil.accessoiresEquipes[i];
-              if (!id) {
-                return (
-                  <div key={`vide-${i}`} className="slot-item vide">
-                    <span className="petit">Emplacement {i + 1} libre</span>
-                  </div>
-                );
-              }
-              const regle = REGLE_PAR_ID.get(id);
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  className="slot-item actif"
-                  onClick={() => retirerAccessoire(id)}
-                  title="Cliquer pour retirer"
-                >
-                  <VignetteAccessoire id={id} taille={34} />
-                  <span className="slot-nom">{regle?.nom ?? id}</span>
-                  <span className="slot-retirer" aria-hidden="true">✕</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Onglets par emplacement */}
-          <div className="onglets-garde-robe" role="tablist" aria-label="Filtrer par emplacement">
+          {/* Barre d'onglets segmentée */}
+          <div className="onglets-segment" role="tablist" aria-label="Filtrer par emplacement">
             {ONGLETS.map((o) => (
               <button
                 key={o.id}
                 type="button"
                 role="tab"
                 aria-selected={onglet === o.id}
-                className={`onglet-bouton ${onglet === o.id ? "actif" : ""}`}
+                className={`onglet-seg-btn ${onglet === o.id ? "actif" : ""}`}
                 onClick={() => setOnglet(o.id)}
               >
-                <span aria-hidden="true">{o.icone}</span> {o.nom}
+                <span aria-hidden="true">{o.icone}</span>
+                <span>{o.nom}</span>
               </button>
             ))}
           </div>
 
-          {/* Grille de vignettes SVG */}
-          <div className="grille-accessoires-visuelle">
+          {/* Grille de tuiles carrées épurées */}
+          <div className="grille-dressing">
             {reglesFiltrees.map((regle) => {
               const debloque = profil.accessoiresDebloques.includes(regle.id);
               const equipe = profil.accessoiresEquipes.includes(regle.id);
@@ -347,43 +419,42 @@ export function Vestiaire() {
               const objectif = regle.objectif ?? 0;
               const pct = objectif > 0 ? Math.min(100, Math.round((actuel / objectif) * 100)) : 0;
 
-              let classeEtat = "verrouille";
-              if (equipe) classeEtat = "equipe";
-              else if (debloque) classeEtat = "debloque";
-              if (enApercu) classeEtat += " en-apercu";
+              let etat = "verrouille";
+              if (equipe) etat = "equipe";
+              else if (debloque) etat = "debloque";
+              if (enApercu) etat += " en-apercu";
 
-              let texteBadge = "🔒 Essayer";
-              if (equipe) texteBadge = "✓ Équipé";
-              else if (debloque) texteBadge = "Équiper";
-              else if (enApercu) texteBadge = "👁 Aperçu";
+              let pastille = null;
+              if (equipe) {
+                pastille = <span className="tuile-etat tuile-etat-equipe" aria-label="Équipé">✓</span>;
+              } else if (enApercu) {
+                pastille = <span className="tuile-etat tuile-etat-apercu" aria-label="En aperçu">👁</span>;
+              } else if (!debloque) {
+                pastille = <span className="tuile-etat tuile-etat-verrou" aria-label="Verrouillé">🔒</span>;
+              }
 
               return (
                 <button
                   key={regle.id}
                   type="button"
                   onClick={() => cliquerAccessoire(regle)}
-                  className={`carte-objet ${classeEtat}`}
+                  className={`tuile-item ${etat}`}
+                  title={debloque ? regle.nom : `${regle.nom} — ${regle.condition}`}
+                  aria-pressed={equipe || enApercu}
                 >
-                  <div className="carte-objet-haut">
-                    <span className="objet-slot">{BADGE_EMPLACEMENT[ACCROCHES[regle.id]]}</span>
-                    <span className="objet-badge">{texteBadge}</span>
+                  {/* Indicateur minimaliste en coin */}
+                  {pastille}
+
+                  <div className="tuile-visuel">
+                    <VignetteAccessoire id={regle.id} taille={66} />
                   </div>
-                  <div className={`objet-vignette ${debloque ? "" : "silhouette"}`}>
-                    <VignetteAccessoire id={regle.id} taille={72} />
-                  </div>
-                  <span className="acc-nom">{regle.nom}</span>
-                  {!debloque ? (
-                    <div className="objet-condition">
-                      <span className="acc-statut">{regle.condition}</span>
-                      {objectif > 0 ? (
-                        <div className="barre-progres-bloc">
-                          <div className="barre-progres">
-                            <div className="barre-progres-rempli" style={{ width: `${pct}%` }} />
-                          </div>
-                          <span className="barre-progres-chiffre">{Math.min(actuel, objectif)}/{objectif}</span>
-                        </div>
-                      ) : null}
-                    </div>
+
+                  <span className="tuile-nom">{regle.nom}</span>
+
+                  {!debloque && objectif > 0 ? (
+                    <span className="tuile-jauge" aria-hidden="true">
+                      <span className="tuile-jauge-remplie" style={{ width: `${pct}%` }} />
+                    </span>
                   ) : null}
                 </button>
               );
@@ -392,7 +463,7 @@ export function Vestiaire() {
         </section>
       </div>
 
-      {/* Transfert de profil discret en accordéon */}
+      {/* 3. Transfert de profil discret */}
       <details className="carte transfert-details">
         <summary className="transfert-resume">Transférer mon profil sur un autre appareil (sans compte)</summary>
         <div className="transfert-corps">
