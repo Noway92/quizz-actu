@@ -9,6 +9,7 @@ import { PigeonSite, type PosePigeonSite } from "@/components/PigeonSite";
 import {
   bonusRaretePourSerie,
   CHRONO_JOUR_SECONDES,
+  CHRONO_SURVIE_SECONDES,
   EMOJIS_CATEGORIES,
   NOMS_CATEGORIES,
   PALIERS_SERIE,
@@ -115,7 +116,8 @@ export function Jeu({ date, questions, couleurs, dureeChrono, dernierQuiz, autre
   const modeVerrouille: ModeJeu | null = estQuizDuJour ? profil.modesParDate[date] ?? null : null;
 
   const dureeActive: number | null = useMemo(() => {
-    if (mode === "survie" || estQuizDuJour) return CHRONO_JOUR_SECONDES;
+    if (mode === "survie") return CHRONO_SURVIE_SECONDES;
+    if (estQuizDuJour) return CHRONO_JOUR_SECONDES;
     const option = RYTHMES_NORMAL.find((r) => r.id === rythme);
     return option ? option.secondes : dureeChrono;
   }, [mode, estQuizDuJour, rythme, dureeChrono]);
@@ -169,9 +171,11 @@ export function Jeu({ date, questions, couleurs, dureeChrono, dernierQuiz, autre
       setProfil(maj);
     }
     const dureeDepart =
-      modeFinal === "survie" || estQuizDuJour
-        ? CHRONO_JOUR_SECONDES
-        : (RYTHMES_NORMAL.find((r) => r.id === rythme)?.secondes ?? dureeChrono);
+      modeFinal === "survie"
+        ? CHRONO_SURVIE_SECONDES
+        : estQuizDuJour
+          ? CHRONO_JOUR_SECONDES
+          : (RYTHMES_NORMAL.find((r) => r.id === rythme)?.secondes ?? dureeChrono);
     setMode(modeFinal);
     setReponses([]);
     setTempsReponses([]);
@@ -459,7 +463,7 @@ export function Jeu({ date, questions, couleurs, dureeChrono, dernierQuiz, autre
             </div>
           ) : null}
 
-          {/* Le rythme se choisit uniquement sur les archives (le quiz du jour est à 6 s) */}
+          {/* Le rythme se choisit uniquement sur les archives (le quiz du jour est à 10 s en normal, 6 s en survie) */}
           {mode === "normal" && !estQuizDuJour ? (
             <div className="selecteur-bloc">
               <span className="selecteur-label">Rythme du chrono</span>

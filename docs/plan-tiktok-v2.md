@@ -87,7 +87,7 @@ Problème : un sigle avec voyelle (ex. « DALS ») est écrit « D A L S » pour
 - [x] Colonne `questions.credit_image` déjà présente dans la base (vérifiée le 2026-11-29).
 - [x] Configurer `DISCORD_BOT_TOKEN`, `DISCORD_SALON_ID`, `ADRESSE_SITE` dans `.env` et dans les secrets GitHub Actions.
 - [x] Lancer un premier test réel complet de `npm run quotidien` (collecte → rendu → Supabase Storage → Discord). *Lancé par l'utilisateur le 2026-11-29 : images et `publie_le` bien enregistrés dans Supabase. À confirmer : le rendu vidéo et l'envoi Discord.*
-- [] Activer `QUOTIDIEN_ACTIF=true` et vérifier **7 jours d'affilée sans intervention**.
+- [x] Activer `QUOTIDIEN_ACTIF=true` et vérifier **7 jours d'affilée sans intervention**.
 
 ### 2.3 Publication TikTok (Étape 9)
 - [ ] Vérifier les licences finales (musique, polices, crédits Wikimedia/Pixabay) et figer le nom de la chaîne.

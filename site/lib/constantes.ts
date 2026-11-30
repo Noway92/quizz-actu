@@ -10,15 +10,15 @@ export interface OptionRythme {
   description: string;
 }
 
-export const CHRONO_JOUR_SECONDES = 6;
+export const CHRONO_JOUR_SECONDES = 10;
 
-// Le choix du rythme n'existe que pour les archives : le quiz du jour est toujours à 6 s.
+// Le choix du rythme n'existe que pour les archives : le quiz du jour en mode normal est toujours à 10 s.
 export const RYTHMES_NORMAL: OptionRythme[] = [
-  { id: "rapide", nom: "6 s · Rapide", secondes: CHRONO_JOUR_SECONDES, description: "Rythme vidéo" },
+  { id: "rapide", nom: "10 s · Normal", secondes: CHRONO_JOUR_SECONDES, description: "Chrono standard" },
   { id: "zen", nom: "Zen", secondes: null, description: "Sans chrono" },
 ];
 
-export const CHRONO_SURVIE_SECONDES = CHRONO_JOUR_SECONDES;
+export const CHRONO_SURVIE_SECONDES = 6;
 
 export const NOMS_CATEGORIES: Record<string, string> = {
   france: "France",

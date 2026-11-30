@@ -77,7 +77,7 @@
 - [x] Colonne `credit_image` présente dans la base (vérifiée le 2026-11-29, rien à appliquer).
 - [x] Projet Vercel déjà raccordé au dossier `site/` (confirmé par l'utilisateur).
 - [x] Région Vercel `cdg1` confirmée par l'utilisateur (2026-11-29).
-- [ ] Vérifier sur Vercel les variables `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` et le sous-domaine, puis déployer les changements V2 (accord requis avant tout déploiement).
+- [x] Vérifier sur Vercel les variables `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` et le sous-domaine, puis déployer les changements V2 (accord requis avant tout déploiement).
 
 ---
 
