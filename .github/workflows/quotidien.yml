@@ -2,8 +2,10 @@ name: Quiz du jour
 
 on:
   schedule:
-    # 05:00 UTC = 6 h à Paris l'hiver, 7 h l'été : la vidéo est prête avant la mise en ligne de 8 h.
-    - cron: "0 5 * * *"
+    # 03:17 UTC = 4 h 17 à Paris l'hiver, 5 h 17 l'été. Minute creuse : GitHub retarde ou abandonne les lancements pile à l'heure.
+    # Second passage une heure plus tard en secours : si le quiz est déjà envoyé, il s'arrête sur « rien à faire » sans appel payant.
+    - cron: "17 3 * * *"
+    - cron: "17 4 * * *"
   # Relancer = reprendre là où ça a planté (sorties/ du jour restaurées depuis le cache) ; --depuis=<étape> reste possible en local.
   workflow_dispatch:
 
