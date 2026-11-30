@@ -22,8 +22,8 @@ export function construireLegende(
   adresseSite?: string,
   avecSources: boolean = reglages.publication.legendeAvecSources,
 ): string {
-  const { hashtags, hashtagsCategorie, longueurMaxLegende } = reglages.publication;
-  const tags = uniques([...hashtags, ...questions.map((q) => hashtagsCategorie[q.categorie])]).join(" ");
+  const { hashtags, hashtagsCategorie, maxHashtags, longueurMaxLegende } = reglages.publication;
+  const tags = uniques([...hashtags, ...questions.map((q) => hashtagsCategorie[q.categorie])]).slice(0, maxHashtags).join(" ");
   const tete = [
     `Quiz Actu du ${dateLongue(date)} : alors, ça te fait combien sur ${questions.length} ?`,
     adresseSite ? `Rejoue le quiz : ${adresseSite}` : null,

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Roboto } from "next/font/google";
 import { Navigation } from "@/components/Navigation";
 import "./globals.css";
@@ -34,6 +35,7 @@ export default function Racine({ children }: { children: React.ReactNode }) {
       <body>
         <Navigation />
         <main>{children}</main>
+        <Analytics />
       </body>
     </html>
   );

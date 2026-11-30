@@ -45,8 +45,9 @@ export const reglages = {
     dureeLienSecondes: 7 * 24 * 3600,
     // Heure (Paris) à partir de laquelle le quiz apparaît sur le site : celle de la publication TikTok prévue.
     heureMiseEnLigne: "08:00",
-    hashtags: ["#quiz", "#actu", "#quizactu", "#culturegenerale", "#apprendresurtiktok"],
+    hashtags: ["#quiz", "#actu", "#culturegenerale"],
     hashtagsCategorie: { france: "#france", monde: "#international", sport: "#sport", tech: "#tech", culture: "#culture", insolite: "#insolite", economie: "#economie" } as Record<string, string>,
+    maxHashtags: 5,
     longueurMaxLegende: 2200,
     // false : la légende Discord/TikTok ne cite ni les sources ni les crédits des images (les crédits restent sur le site). true pour les remettre.
     legendeAvecSources: false,

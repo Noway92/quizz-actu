@@ -25,6 +25,13 @@ describe("construireLegende", () => {
     expect(l).toContain("Images : Jean, CC BY 4.0, via Wikimedia Commons · Photo : Ana, Pixabay");
   });
 
+  it("plafonne le nombre de hashtags à 5", () => {
+    const beaucoup = ["france", "monde", "sport", "tech", "culture", "insolite", "economie"].map((categorie) => ({ categorie }));
+    const l = construireLegende("2026-11-28", beaucoup, []);
+    const tags = l.match(/#\S+/g) ?? [];
+    expect(tags.length).toBeLessThanOrEqual(5);
+  });
+
   it("raccourcit les crédits plutôt que de dépasser la limite de TikTok", () => {
     const credits = Array.from({ length: 80 }, (_, i) => `Auteur ${i} avec un très long nom, CC BY-SA 4.0, via Wikimedia Commons`);
     const l = construireLegende("2026-11-28", questions, credits, undefined, true);

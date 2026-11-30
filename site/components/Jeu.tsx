@@ -237,8 +237,8 @@ export function Jeu({ date, questions, couleurs, dureeChrono, dernierQuiz, autre
   const bonusRarete = bonusRaretePourSerie(profil.serie) + (survieReussie ? 0.15 : 0);
 
   const cartesBooster = useMemo(
-    () => (partieTerminee ? tirerBooster(date, questions, resultats, tempsReponses, Math.random, bonusRarete) : []),
-    [partieTerminee, date, questions, resultats, tempsReponses, bonusRarete],
+    () => (partieTerminee && estQuizDuJour ? tirerBooster(date, questions, resultats, tempsReponses, Math.random, bonusRarete) : []),
+    [partieTerminee, estQuizDuJour, date, questions, resultats, tempsReponses, bonusRarete],
   );
 
   const dateRevanche = useMemo(() => {
@@ -253,6 +253,7 @@ export function Jeu({ date, questions, couleurs, dureeChrono, dernierQuiz, autre
   );
 
   const onBoosterOuvert = (cartes: CarteScoop[]) => {
+    if (!estQuizDuJour) return;
     const actuel = chargerProfilLocal();
     const maj = enregistrerBooster(actuel, date, cartes);
     sauvegarderProfilLocal(maj);
@@ -585,12 +586,23 @@ export function Jeu({ date, questions, couleurs, dureeChrono, dernierQuiz, autre
             </div>
           ) : null}
 
-          <Booster
-            cartes={cartesBooster}
-            couleurs={couleurs}
-            dejaOuvert={dejaOuvertAvant}
-            onOuvert={onBoosterOuvert}
-          />
+          {estQuizDuJour ? (
+            <Booster
+              cartes={cartesBooster}
+              couleurs={couleurs}
+              dejaOuvert={dejaOuvertAvant}
+              onOuvert={onBoosterOuvert}
+            />
+          ) : (
+            <div className="bloc-secondaire">
+              <p className="petit">
+                {date.startsWith("deck-")
+                  ? "Mode deck : les boosters sont réservés au quiz du jour."
+                  : "Mode archive : les boosters sont réservés au quiz du jour."}
+              </p>
+              <Link href="/" className="lien-accent">Jouer au quiz du jour →</Link>
+            </div>
+          )}
 
           <div className="actions-barre" style={{ marginTop: "14px" }}>
             <button type="button" className="bouton" onClick={partager}>
