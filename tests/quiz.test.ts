@@ -10,12 +10,13 @@ const MAINTENANT = Date.parse("2026-11-17T12:00:00Z");
 const chapo = "Un chapô suffisamment long pour servir de base à une question de quiz sur l'actualité du jour.";
 
 let compteur = 0;
+const unique = (n: number) => `mot${n}`;
 const sujet = (categorie: string, nombreSources: number, extra: Partial<Candidat> = {}): Candidat => {
   const id = ++compteur;
   return {
     id,
     cle: `sujet-${id}`,
-    titre: `Sujet neutre numéro ${id}`,
+    titre: `Dossier ${unique(id)}`,
     categorie,
     nombreSources,
     derniereUtilisation: null,

@@ -1,6 +1,28 @@
+import { reglages } from "../../config/reglages.js";
 import { clientSupabase } from "../lib/supabase.js";
 import type { Candidat, ArticleSujet } from "./selection.js";
 import type { Question } from "./schema.js";
+
+export interface QuestionPassee {
+  texte: string;
+  sujetTitre: string;
+}
+
+// Questions déjà posées dans les derniers jours (hors quiz de `date`, pour qu'une regénération ne se compare pas à elle-même).
+export async function chargerQuestionsRecentes(date: string, jours = reglages.quiz.joursSansRepetition): Promise<QuestionPassee[]> {
+  const depuis = new Date(Date.parse(date) - jours * 86400_000).toISOString().slice(0, 10);
+  const { data, error } = await clientSupabase()
+    .from("questions")
+    .select("texte, sujets(titre)")
+    .gte("date_utilisation", depuis)
+    .lt("date_utilisation", date)
+    .limit(1000);
+  if (error) throw new Error(`Lecture des questions récentes : ${error.message}`);
+  return (data ?? []).map((q) => {
+    const sujet = q.sujets as unknown as { titre: string } | { titre: string }[] | null;
+    return { texte: q.texte as string, sujetTitre: (Array.isArray(sujet) ? sujet[0]?.titre : sujet?.titre) ?? "" };
+  });
+}
 
 export async function chargerCandidats(): Promise<Candidat[]> {
   const depuis = new Date(Date.now() - 4 * 86400_000).toISOString();

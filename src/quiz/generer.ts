@@ -5,9 +5,10 @@ import { dateDuQuiz, dossierDuJour, ecrireSortie } from "../collecte/articles.js
 import { consommationDuJour } from "../lib/mistral.js";
 import { enParallele } from "../lib/parallele.js";
 import { ordonnerQuiz } from "./composition.js";
+import { jetonsDe, ressembleA } from "./doublons.js";
 import { genererAccroche, genererQuestion, preparerContexte } from "./generation.js";
 import { choisirSujets, cibleDifficulte, panierDe, typeQuestion, type Candidat } from "./selection.js";
-import { chargerCandidats, enregistrerQuiz, type QuestionFinale } from "./stockage.js";
+import { chargerCandidats, chargerQuestionsRecentes, enregistrerQuiz, type QuestionFinale } from "./stockage.js";
 
 const sansBase = process.argv.includes("--sans-base");
 const forcer = process.argv.includes("--forcer");
@@ -25,10 +26,19 @@ const avant = await consommationDuJour();
 const journal = (msg: string) => console.log("  " + msg);
 
 const candidats = await chargerCandidats();
-const { retenus, reserve } = choisirSujets(candidats);
+const passees = await chargerQuestionsRecentes(date);
+const { retenus, reserve } = choisirSujets(candidats, Date.now(), passees.map((q) => `${q.texte} ${q.sujetTitre}`));
 const cibles = cibleDifficulte(retenus);
-console.log(`${candidats.length} sujets en base, ${retenus.length} retenus, ${reserve.length} en réserve`);
+console.log(`${candidats.length} sujets en base, ${retenus.length} retenus, ${reserve.length} en réserve (${passees.length} questions des derniers jours comparées)`);
 retenus.forEach((c) => console.log(`  [${c.categorie}] ${c.nombreSources} src · ${c.titre}`));
+
+// Un sujet peut mélanger plusieurs actus : on compare aussi les questions elles-mêmes, aux questions récentes et entre elles.
+const jetonsPasses = passees.map((q) => jetonsDe(q.texte));
+const estDoublon = (q: QuestionFinale, gardees: QuestionFinale[]) => {
+  const doublon = ressembleA(q.question, [...jetonsPasses, ...gardees.map((g) => jetonsDe(g.question))]);
+  if (doublon) console.log(`  Doublon écarté : ${q.question}`);
+  return doublon;
+};
 
 async function produire(candidat: Candidat, difficulte: 1 | 2 | 3, type: string): Promise<QuestionFinale | null> {
   const contexte = await preparerContexte(candidat);
@@ -44,9 +54,19 @@ async function produire(candidat: Candidat, difficulte: 1 | 2 | 3, type: string)
   };
 }
 
-const resultats = await enParallele(retenus, reglages.quiz.parallelisme, (c, i) => produire(c, cibles.get(c.id)!, typeQuestion(i)));
+const gardees: QuestionFinale[] = [];
+const doublons: QuestionFinale[] = [];
+const resultats = (await enParallele(retenus, reglages.quiz.parallelisme, (c, i) => produire(c, cibles.get(c.id)!, typeQuestion(i)))).map((q) => {
+  if (!q) return null;
+  if (estDoublon(q, gardees)) {
+    doublons.push(q);
+    return null;
+  }
+  gardees.push(q);
+  return q;
+});
 
-const questions: QuestionFinale[] = resultats.filter((r): r is QuestionFinale => r !== null);
+const questions: QuestionFinale[] = [...gardees];
 const reservePossible = [...reserve];
 let echecs = retenus.filter((_, i) => !resultats[i]).map((c) => ({ candidat: c, difficulte: cibles.get(c.id)!, type: typeQuestion(retenus.indexOf(c)) }));
 
@@ -63,12 +83,22 @@ while (questions.length < reglages.nombreQuestions && reservePossible.length) {
   const refaits = await enParallele(lot, reglages.quiz.parallelisme, ({ remplacant, echec }) => produire(remplacant, echec.difficulte, echec.type));
   const reussis = new Set<number>();
   refaits.forEach((q, i) => {
-    if (q) {
-      questions.push(q);
-      reussis.add(lot[i].echec.candidat.id);
+    if (!q) return;
+    if (estDoublon(q, questions)) {
+      doublons.push(q);
+      return;
     }
+    questions.push(q);
+    reussis.add(lot[i].echec.candidat.id);
   });
   echecs = echecs.filter((e) => !reussis.has(e.candidat.id));
+}
+
+// Plus de sujets de réserve : mieux vaut un quiz complet avec une question proche d'une autre que pas de vidéo du tout.
+while (questions.length < reglages.nombreQuestions && doublons.length) {
+  const q = doublons.shift()!;
+  console.warn(`  Quiz complété faute de sujets distincts, question proche d'une autre conservée : ${q.question}`);
+  questions.push(q);
 }
 
 if (questions.length < reglages.nombreQuestions) {

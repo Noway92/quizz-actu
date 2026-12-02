@@ -1,4 +1,5 @@
 import { reglages } from "../../config/reglages.js";
+import { estChronique, jetonsDe, sontProches } from "./doublons.js";
 import { estPolitique, estSensible } from "./filtres.js";
 
 export interface ArticleSujet {
@@ -36,6 +37,7 @@ export function estEligible(c: Candidat, maintenant = Date.now()): boolean {
   if (!recent) return false;
   if (meilleurChapo(c) < minCaracteresChapo) return false;
   if (c.categorie === "politique") return false;
+  if (estChronique(c.titre) || (c.articles.length > 0 && c.articles.every((a) => estChronique(a.titre)))) return false;
   const texte = [c.titre, ...c.articles.flatMap((a) => [a.titre, a.chapo])].join(" ");
   return !estSensible(texte) && !estPolitique(texte);
 }
@@ -48,10 +50,16 @@ export interface ResultatSelection {
   reserve: Candidat[];
 }
 
-export function choisirSujets(candidats: Candidat[], maintenant = Date.now()): ResultatSelection {
+// `dejaPoses` : textes (question + titre du sujet) des quiz des derniers jours ; un sujet qui leur ressemble est écarté,
+// de même qu'un sujet qui ressemble à un sujet déjà retenu (la même actu coupée en plusieurs sujets).
+export function choisirSujets(candidats: Candidat[], maintenant = Date.now(), dejaPoses: string[] = []): ResultatSelection {
   const { maxParCategorie, sujetsDeReserve } = reglages.quiz;
   const total = reglages.nombreQuestions;
-  const tries = candidats.filter((c) => estEligible(c, maintenant)).sort(parImportance);
+  const poses = dejaPoses.map(jetonsDe);
+  const jetons = new Map(candidats.map((c) => [c.id, jetonsDe(c.titre)]));
+  const tries = candidats
+    .filter((c) => estEligible(c, maintenant) && !poses.some((p) => sontProches(jetons.get(c.id)!, p)))
+    .sort(parImportance);
 
   const retenus: Candidat[] = [];
   const parCategorie = new Map<string, number>();
@@ -60,27 +68,32 @@ export function choisirSujets(candidats: Candidat[], maintenant = Date.now()): R
     parCategorie.set(c.categorie, (parCategorie.get(c.categorie) ?? 0) + 1);
   };
   const autorise = (c: Candidat) => panierDe(c.categorie) !== "france" || (parCategorie.get(c.categorie) ?? 0) < maxParCategorie;
+  const distinct = (c: Candidat) => !retenus.some((r) => sontProches(jetons.get(c.id)!, jetons.get(r.id)!));
 
   for (const panier of ["france", "monde", "insolite"] as const) {
     const quota = reglages.quotasCategories[panier];
     let n = 0;
     for (const c of tries) {
       if (n >= quota) break;
-      if (panierDe(c.categorie) !== panier || retenus.includes(c) || !autorise(c)) continue;
+      if (panierDe(c.categorie) !== panier || retenus.includes(c) || !autorise(c) || !distinct(c)) continue;
       prendre(c);
       n++;
     }
   }
   for (const c of tries) {
     if (retenus.length >= total) break;
-    if (!retenus.includes(c) && autorise(c)) prendre(c);
+    if (!retenus.includes(c) && autorise(c) && distinct(c)) prendre(c);
+  }
+  for (const c of tries) {
+    if (retenus.length >= total) break;
+    if (!retenus.includes(c) && distinct(c)) prendre(c);
   }
   for (const c of tries) {
     if (retenus.length >= total) break;
     if (!retenus.includes(c)) prendre(c);
   }
 
-  const reserve = tries.filter((c) => !retenus.includes(c)).slice(0, sujetsDeReserve);
+  const reserve = tries.filter((c) => !retenus.includes(c) && distinct(c)).slice(0, sujetsDeReserve);
   return { retenus, reserve };
 }
 
