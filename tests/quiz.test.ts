@@ -120,6 +120,10 @@ describe("filtres de contenu", () => {
     expect(problemesQuestion({ question: "L'Australie accueille quoi ?", choix: ["L'Australie", "Chili", "Inde", "Chine"], bonneReponse: 0 })).toContain("la question contient la réponse");
     expect(problemesQuestion({ question: "Q ?", choix: ["Paris", "Lyon", "Toutes les réponses", "Nice"], bonneReponse: 0 })).toHaveLength(1);
     expect(problemesQuestion({ question: "Combien ?", choix: ["9 km", "19 km", "29 km", "39 km"], bonneReponse: 1 })).toContain("choix en suite régulière");
+    expect(problemesQuestion({ question: "Combien ?", choix: ["3", "5", "6", "9"], bonneReponse: 2 })).toContain("choix numériques trop proches");
+    expect(problemesQuestion({ question: "En quelle année ?", choix: ["2008", "2010", "2012", "2015"], bonneReponse: 1 })).toContain("choix numériques trop proches");
+    expect(problemesQuestion({ question: "En quelle année ?", choix: ["1995", "2004", "2012", "2023"], bonneReponse: 1 })).toEqual([]);
+    expect(problemesQuestion({ question: "Combien ?", choix: ["500 milliers", "2 millions", "50 millions", "500 millions"], bonneReponse: 1 })).toEqual([]);
     expect(problemesQuestion({ question: "Combien ?", choix: ["12 %", "19 %", "27 %", "44 %"], bonneReponse: 1 })).toEqual([]);
     expect(problemesQuestion({ question: "Quelle ville ?", choix: ["Paris", "Lyon", "Lille", "Nice"], bonneReponse: 1 })).toEqual([]);
   });
@@ -159,9 +163,10 @@ describe("schéma de question", () => {
   });
 
   it("n'accepte la vérification que si tout est bon", () => {
-    const ok = { bonneReponseJuste: true, autresChoixFaux: true, neutre: true, ambigue: false, sujetSensible: false, politique: false, raison: "" };
+    const ok = { bonneReponseJuste: true, autresChoixFaux: true, neutre: true, ambigue: false, tropDifficile: false, sujetSensible: false, politique: false, raison: "" };
     expect(verificationAcceptee(ok)).toBe(true);
     expect(verificationAcceptee({ ...ok, ambigue: true })).toBe(false);
+    expect(verificationAcceptee({ ...ok, tropDifficile: true })).toBe(false);
     expect(verificationAcceptee({ ...ok, sujetSensible: true })).toBe(false);
     expect(verificationAcceptee({ ...ok, politique: true })).toBe(false);
   });

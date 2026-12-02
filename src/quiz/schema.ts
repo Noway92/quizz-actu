@@ -38,6 +38,7 @@ export const verificationSchema = z.object({
   autresChoixFaux: z.boolean(),
   neutre: z.boolean(),
   ambigue: z.boolean(),
+  tropDifficile: z.boolean(),
   sujetSensible: z.boolean(),
   politique: z.boolean(),
   raison: z.string(),
@@ -45,4 +46,4 @@ export const verificationSchema = z.object({
 export type Verification = z.infer<typeof verificationSchema>;
 
 export const verificationAcceptee = (v: Verification) =>
-  v.bonneReponseJuste && v.autresChoixFaux && v.neutre && !v.ambigue && !v.sujetSensible && !v.politique;
+  v.bonneReponseJuste && v.autresChoixFaux && v.neutre && !v.ambigue && !v.tropDifficile && !v.sujetSensible && !v.politique;

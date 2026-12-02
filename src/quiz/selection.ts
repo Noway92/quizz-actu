@@ -105,5 +105,5 @@ export function cibleDifficulte(retenus: Candidat[]): Map<number, 1 | 2 | 3> {
   return cibles;
 }
 
-export const TYPES_QUESTION = ["combien", "qui", "où", "quoi", "quand", "lequel"] as const;
+export const TYPES_QUESTION = ["quoi", "qui", "où", "lequel", "combien"] as const;
 export const typeQuestion = (index: number) => TYPES_QUESTION[index % TYPES_QUESTION.length];

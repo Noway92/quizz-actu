@@ -37,11 +37,23 @@ export function problemesQuestion(q: { question: string; choix: string[]; bonneR
   const bonne = choix[q.bonneReponse];
   if (bonne && bonne.length > 3 && normaliser(q.question).includes(bonne)) problemes.push("la question contient la réponse");
   if (choix.some((c) => /^(toutes? les|aucune? (de|des)|les deux|tous)/.test(c))) problemes.push("choix du type « toutes les réponses »");
-  const nombres = q.choix.map((c) => Number((c.match(/\d[\d\s.,]*/)?.[0] ?? "").replace(/\s/g, "").replace(",", ".")));
-  if (nombres.every((n) => Number.isFinite(n))) {
+  const unites = q.choix.map((c) => normaliser(c).replace(/\d[\d\s.,]*/g, "").trim().replace(/s\b/g, ""));
+  const memeUnite = new Set(unites).size === 1;
+  const nombres = q.choix.map((c) => {
+    const m = c.match(/\d[\d\s.,]*/);
+    return m ? Number(m[0].replace(/\s/g, "").replace(",", ".")) : Number.NaN;
+  });
+  if (memeUnite && nombres.every((n) => Number.isFinite(n))) {
     const tries = [...nombres].sort((a, b) => a - b);
     const pas = tries[1] - tries[0];
-    if (pas > 0 && tries.every((n, i) => i === 0 || Math.abs(n - tries[i - 1] - pas) < 1e-9)) problemes.push("choix en suite régulière");
+    if (pas > 0 && tries.every((n, i) => i === 0 || Math.abs(n - tries[i - 1] - pas) < 1e-9)) {
+      problemes.push("choix en suite régulière");
+    }
+    const sontAnnees = tries.every((n) => Number.isInteger(n) && n >= 1900 && n <= 2100);
+    const tropProches = sontAnnees
+      ? tries.some((n, i) => i > 0 && n - tries[i - 1] < 5)
+      : tries.some((n, i) => i > 0 && tries[i - 1] > 0 && n / tries[i - 1] < 1.25);
+    if (tropProches) problemes.push("choix numériques trop proches");
   }
   return problemes;
 }

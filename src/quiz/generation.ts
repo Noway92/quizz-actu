@@ -9,12 +9,13 @@ import type { Candidat } from "./selection.js";
 
 const LISTE_ACCESSOIRES_PROMPT = LISTE_ACCESSOIRES.map((a) => `- ${a} (${ACCROCHES[a]}) : ${DESCRIPTIONS_ACCESSOIRES[a]}`).join("\n");
 
-const REGLES = `Tu écris des questions de quiz d'actualité en français pour une vidéo TikTok grand public.
+const REGLES = `Tu écris des questions de quiz d'actualité en français pour une vidéo TikTok grand public (3 secondes de réflexion).
 
 Règles :
-- Question factuelle et neutre, jamais d'opinion ni de jugement. Elle doit se comprendre SANS avoir lu l'article (cite les noms complets, précise le contexte).
+- Question factuelle, neutre et accessible : on doit pouvoir la trouver en suivant l'actualité de loin, par culture générale ou par déduction. Elle se comprend SANS avoir lu l'article (cite les noms complets, précise le contexte).
+- Privilégie le fait principal ou le plus parlant de l'article. JAMAIS de question de pur hasard sur un détail obscur ou anecdotique (pas d'heure exacte, pas de rang secondaire dans un classement, pas de nom d'un intervenant/auteur peu connu, pas de petit village inconnu, pas de chiffre arbitraire).
 - La bonne réponse figure explicitement dans l'article. Une seule réponse possible : si la question peut avoir deux réponses justes, reformule-la.
-- 4 choix courts. Les 3 mauvais choix sont plausibles : même nature, même ordre de grandeur, même registre que la bonne réponse (jamais absurdes, jamais "toutes les réponses"). Pour une valeur chiffrée : jamais de suite régulière (pas 10/20/30/40, pas +1 an à chaque choix), des valeurs inégalement espacées et crédibles, mais clairement faux d'après l'article. Répartis la position de la bonne réponse au hasard.
+- 4 choix courts. Les 3 mauvais choix restent crédibles (jamais absurdes, jamais « toutes les réponses »), mais doivent être NETTEMENT DISTINCTS de la bonne réponse pour éviter les pièges gratuits. Évite les choix trop proches, quasi synonymes ou facilement confondables. Pour une valeur chiffrée ou une date : jamais de suite régulière (pas 10/20/30/40) et jamais de valeurs serrées (pas 3/5/6/9 ni 2008/2010/2012/2015) : prends des paliers franchement espacés (au moins 40 % d'écart, ou au moins 5 ans d'écart pour des années). Répartis la position de la bonne réponse au hasard.
 - AUCUNE politique : pas de question sur un parti, un élu, un ministre, un candidat, une élection, un vote, une loi débattue ou une prise de position. Ne nomme jamais une personnalité politique (ni dans la question, ni dans les choix, ni dans l'explication), même si l'article en parle : choisis alors un autre fait de l'article, sans personne, ou renonce.
 - Pas de question sur un décès, un attentat, une victime, un mineur ou une affaire judiciaire en cours.
 - Question de 140 caractères maximum, choix de 60 maximum, explication d'une phrase (160 maximum) qui énonce le fait, sans jamais parler de « l'article », « le titre » ou « selon le texte ».
@@ -22,9 +23,9 @@ Règles :
 - Les chiffres et dates de la question doivent être exacts : ne jamais déformer ce qui est écrit dans l'article.`;
 
 const CONSIGNES_DIFFICULTE = {
-  1: "Difficulté 1 (facile) : fait central, connu de ceux qui suivent l'actualité.",
-  2: "Difficulté 2 (moyenne) : détail précis mais accessible.",
-  3: "Difficulté 3 (difficile) : détail plus fin ; les mauvais choix doivent être très proches de la bonne réponse.",
+  1: "Difficulté 1 (facile) : fait central et très connu, trouvable immédiatement par culture générale ou logique. Les 3 mauvais choix doivent être franchement éloignés de la bonne réponse pour permettre d'éliminer facilement en 3 secondes. Évite les chiffres exacts et les noms peu connus.",
+  2: "Difficulté 2 (moyenne) : fait marquant de l'article, accessible à quelqu'un qui suit les gros titres. Les 3 mauvais choix restent clairement distincts (pas de lieux voisins, pas de noms confondables, pas de chiffres rapprochés).",
+  3: "Difficulté 3 (difficile) : détail un peu plus précis mais intéressant et déductible (jamais une heure, un score anecdotique ou un intervenant inconnu). Les mauvais choix appartiennent au même univers tout en restant suffisamment distincts pour ne pas ressembler à un piège de pur hasard.",
 } as const;
 
 export interface ContexteSujet {
@@ -68,7 +69,7 @@ export async function genererQuestion(
         systeme: REGLES,
         utilisateur:
           `Catégorie du sujet : ${contexte.candidat.categorie}.\n${CONSIGNES_DIFFICULTE[cible.difficulte]}\n` +
-          `Type de question souhaité : « ${cible.type} » (si l'article ne s'y prête pas, choisis le type le plus proche).\n\n` +
+          `Type de question souhaité : « ${cible.type} » (si l'article ne s'y prête pas naturellement sans tomber dans un détail obscur, choisis un autre type plus parlant).\n\n` +
           `Article(s) :\n${contexte.texte}\n\nÉcris UNE question. "citation" doit recopier mot pour mot une phrase de l'article qui prouve la bonne réponse. ` +
           `"difficulte" vaut ${cible.difficulte}.\n` +
           `Pour "accessoires" (0 à 2 éléments), choisis uniquement parmi cette liste fermée. Le Pigeon garde le même chapeau toute la vidéo et n'en change que 2 fois au plus : ajoute un CHAPEAU (point d'accroche "tete") seulement si le sujet impose un look très marqué. Ajoute au plus 1 OBJET (autre point d'accroche) uniquement s'il a un lien évident avec la question. Dans le doute, renvoie []. Jamais deux pièces sur le même point d'accroche, rien de politique :\n${LISTE_ACCESSOIRES_PROMPT}\n` +
@@ -98,6 +99,7 @@ export async function genererQuestion(
           `- bonneReponseJuste : la bonne réponse est exacte d'après l'article ;\n- autresChoixFaux : les 3 autres choix sont faux d'après l'article ;\n` +
           `- neutre : la question est factuelle, sans opinion, et se comprend seule ;\n` +
           `- ambigue : un autre choix pourrait être jugé correct, ou la question admet plusieurs lectures (true = problème) ;\n` +
+          `- tropDifficile : les choix sont trop proches/confondables (ex. chiffres ou dates très serrés, lieux/noms trop voisins) OU la question porte sur un détail anecdotique impossible à deviner sans avoir lu l'article (ex. heure exacte, intervenant secondaire inconnu, petit village obscur) (true = problème) ;\n` +
           `- politique : la question ou les choix nomment une personnalité politique ou un parti, ou portent sur une élection, un vote, une loi débattue ou une prise de position politique (true = problème) ;\n` +
           `- sujetSensible : la question touche à un décès, un attentat, une victime, un mineur ou une affaire judiciaire en cours (true = problème).`,
         effortRaisonnement,
