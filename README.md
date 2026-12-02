@@ -10,7 +10,7 @@ Feuille de route et décisions : [`docs/plan-tiktok.md`](docs/plan-tiktok.md) (V
 2. Stockage dans Supabase pour ne jamais répéter un sujet.
 3. Génération et vérification de 10 questions par Mistral Large 4.
 4. Images, voix (Voxtral TTS 3 avec ma voix clonée + phrases enregistrées), musique de fond avec ducking et montage Remotion → `video.mp4` (1080x1920, ≈ 2 min 15).
-5. Chaque nuit sur GitHub Actions (PC éteint) ; le matin, message Discord avec le lien de la vidéo et la légende, publication à la main en ~30 s.
+5. Chaque matin à 6 h (Paris), cron-job.org lance le workflow GitHub Actions (PC éteint) ; message Discord avec le lien de la vidéo et la légende, publication à la main en ~30 s.
 6. Site web : le quiz du jour jouable en ligne, avec partage du score et archives.
 
 ## Utilisation en local

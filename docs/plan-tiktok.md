@@ -74,7 +74,7 @@ ne jamais le recopier), compte TikTok. Opt-out de l''entraînement et plafond de
 | Montage | **Remotion** (vidéo écrite en React) | Animations précises (chrono, mascotte, transitions) beaucoup plus simples qu'avec MoviePy. Gratuit pour un particulier. |
 | Voix | **Voxtral TTS 3** (API Mistral) avec ma voix clonée + phrases fixes enregistrées | Voir § 5. Rapide, expressif, usage commercial autorisé ; XTTS (`my-voice.py`) l'interdit. |
 | Actualité | **Vue de France** : par vidéo, 5–6 questions France, 3 Monde (grands sujets seulement), 1 Insolite | Public francophone ; quotas dans `config/reglages.ts`, ajustés selon les statistiques. Pas d'actu trop locale. |
-| Exécution | Développement (étapes 0 à 6) : **sur le PC**, commandes lancées à la main. Automatisation (étape 7) : **GitHub Actions** (cron, dépôt privé) | Le PC peut rester éteint. Tout passe par des API, seul le rendu Remotion est lourd (~20–30 min/jour, sous les 2 000 min/mois gratuites). |
+| Exécution | Développement (étapes 0 à 6) : **sur le PC**, commandes lancées à la main. Automatisation (étape 7) : **GitHub Actions** lancé par cron-job.org (dépôt public, runners gratuits) | Le PC peut rester éteint. Tout passe par des API, seul le rendu Remotion est lourd (~10 min/jour en pratique). |
 | Livraison | **Bot Discord existant** (celui de `Other/Appel`, appelé par l'API REST) dans un salon privé : lien de téléchargement de la vidéo (stockage Supabase) + légende + hashtags + alertes | Publication publique automatique impossible sans audit TikTok (voir § 9). Bot déjà créé et déjà sur le serveur. |
 | Site | **Site du quiz du jour** (Next.js sur Vercel) | Voir § 9 bis. |
 | Coût visé | **~2 à 3 €/mois** (tout chez Mistral) | Tout le reste est gratuit ou local. Détail ci-dessous. |
@@ -164,7 +164,7 @@ En cas d'échec, on reprend à l'étape qui a planté sans tout refaire.
        6. visuels        1 image par question (cascade du § 6)                           -> images/
        7. voix           textes à lire -> fichiers .wav + durées mesurées                -> audio/
        8. montage        Remotion : calcul du minutage à partir des durées audio         -> video.mp4
-       9. publier        légende + hashtags + sources ; vidéo dans Supabase Storage ;
+       9. publier        légende + hashtags (sources et crédits d'images retirés de la légende, voir `legendeAvecSources`) ; vidéo dans Supabase Storage ;
                          message Discord avec le lien                                     -> legende.txt
       10. archiver       questions et vidéo marquées « utilisées » dans Supabase ; rapport
 ```
@@ -251,8 +251,8 @@ ni de « ? » : il y a toujours une image.
 **Garde-fou central : l'image ne doit jamais donner la réponse.** Le sujet et les mots-clés ne peuvent être ni la bonne réponse ni aucun des 4 choix
 (consigne au modèle, puis `revelerReponse` dans `src/visuels/regles.ts`, testé). Pas de personnalité politique.
 
-Sorties : `sorties/AAAA-MM-JJ/images/qN.jpg` et `images.json` (source, auteur, licence, crédit prêt à coller). Les **crédits vont dans la légende**
-(étape 7), pas dans la vidéo. Essai à la main : image libre trouvée pour Arthur Fils, Drone, Jensen Huang, Londres ; rien pour James Bond,
+Sorties : `sorties/AAAA-MM-JJ/images/qN.jpg` et `images.json` (source, auteur, licence, crédit prêt à coller). Les **crédits sont affichés sur le site** ; ils ne sont plus dans la légende TikTok (réglage `legendeAvecSources: false`, à passer à `true` pour les remettre,
+voir la licence CC BY des images Wikimedia), pas dans la vidéo. Essai à la main : image libre trouvée pour Arthur Fils, Drone, Jensen Huang, Londres ; rien pour James Bond,
 National Security Agency, Anthropic (logos ou images non libres), d'où la cascade.
 Autres pistes :
 - **Carte animée** pour les questions géographiques : un fond de carte SVG du monde (Natural Earth, domaine public) qui zoome sur le pays.
@@ -386,7 +386,7 @@ Un site où l'on retrouve chaque jour les 10 questions de la vidéo et où l'on 
 ### Règles
 - Le quiz apparaît sur le site **à l'heure de publication de la vidéo**, pas avant : le pipeline enregistre l'heure de mise en ligne
   (`questions.publie_le`), et le site n'affiche que les quiz déjà publiés.
-- Crédits des images (Wikimedia, Pixabay) affichés sous chaque image, et dans la légende TikTok. Sources de chaque question en lien.
+- Crédits des images (Wikimedia, Pixabay) affichés sous chaque image du site ; plus dans la légende TikTok par défaut (`legendeAvecSources`). Sources de chaque question en lien.
 - Mêmes garde-fous que la vidéo : le site n'affiche que les questions validées par le pipeline.
 
 ### Technique (conventions de `Site-internet/AGENTS.md`)
@@ -419,7 +419,7 @@ Un site où l'on retrouve chaque jour les 10 questions de la vidéo et où l'on 
 ```
 Quiz-Actu/
   AGENTS.md  README.md  .gitignore  .env.example
-  .github/workflows/quotidien.yml   cron GitHub Actions (étape 7) ; clés dans les secrets du dépôt
+  .github/workflows/quotidien.yml   workflow GitHub Actions, lancé par cron-job.org (étape 7) ; clés dans les secrets du dépôt
   docs/plan-tiktok.md
   config/
     sources.ts            flux RSS, catégorie et poids de chaque source
@@ -478,7 +478,7 @@ Variables d'environnement (noms seulement) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 | **4. Voix** | Enregistrement des phrases fixes et de la référence, voix clonée Voxtral, contrôle par transcription, synchronisation sur les durées réelles | La vidéo parle avec ma voix |
 | **5. Mascotte** | Concept, SVG en calques, 8 poses, synchro bouche/volume | La mascotte réagit à chaque phase |
 | **6. Images** | Wikimedia, Pixabay élargi, mascotte de catégorie | Une image pertinente pour au moins 8 questions sur 10 |
-| **7. Automatisation** | `npm run quotidien`, reprise sur erreur, journaux, workflow GitHub Actions (cron chaque nuit), vidéo dans Supabase Storage, message et alertes Discord | 7 jours de suite sans intervention, PC éteint |
+| **7. Automatisation** | `npm run quotidien`, reprise sur erreur, journaux, workflow GitHub Actions (lancé chaque nuit par cron-job.org), vidéo dans Supabase Storage, message et alertes Discord | 7 jours de suite sans intervention, PC éteint |
 | **8. Site web** | Quiz du jour jouable, partage du score, archives, série de jours ; déploiement Vercel | Le quiz du jour est jouable sur le site à l'heure de la vidéo |
 | **9. Publication + extensions** | Brouillon TikTok par API, YouTube Shorts, Reels, statistiques | Selon les résultats |
 
@@ -535,7 +535,7 @@ Variables d'environnement (noms seulement) : `SUPABASE_URL`, `SUPABASE_SERVICE_R
 ### Étapes 5 à 9
 - [x] 5. Mascotte : [x] concept « Pigeon » choisi, [x] 1ʳᵉ version SVG (`assets/mascotte/pigeon.svg`), [x] calques et 10 poses (`video/composants/Pigeon.tsx`), [x] bouche/volume (`src/video/volume.ts` : volume par image calculé par ffmpeg dans `preparer-video`, champ `volumes` des audios, lu par `ouvertureBec`), [x] tenues (`config/tenues.ts`, `video/tenues.ts`, 18 dessins dans `video/composants/Accessoires.tsx`, prise en main corrigée + planche « PriseEnMain », choix par Mistral selon la question avec repli catégorie). Reste : validation visuelle des planches par l'utilisateur.
 - [x] 6. Images de la carte (code fait le 2026-11-20, à tester avec une clé Mistral valide). **Cascade décidée** : 1. Wikipédia/Wikimedia (licences libres, jamais la réponse) ; 2. Pixabay « élargi » (mot-clé précis, puis mot général, puis mot de la catégorie dans `reglages.images`) ; 3. **mascotte dans une pose liée à la catégorie** sur la couleur de la catégorie (pas de « ? »). `npm run images` écrit `sorties/AAAA-MM-JJ/images/` et `images.json` (crédits pour la légende). Poses : `video/composants/MascotteDeCategorie.tsx` choisit une pose et les accessoires de la catégorie (`Pigeon.tsx`). Testé en réel le 2026-11-27 sur le quiz du 2026-11-19 : 10/10 illustrées (5 Wikimedia, 5 Pixabay). Reste : crédits dans la légende (étape 7)
-- [ ] 7. Automatisation : **code fait le 2026-11-28** — `npm run quotidien` (`src/quotidien.ts`) enchaîne collecter → regrouper → generer → images → audio → preparer → rendre → publier, date fixée une fois en heure de Paris (`QUIZ_DATE`), reprise grâce à `sorties/AAAA-MM-JJ/etapes.json` (`--depuis=etape` pour forcer), alerte Discord en cas d'échec, arrêt si le quiz du jour est déjà envoyé. `npm run publier` (`src/publication/`) : images dans le bucket public `images` (URL + crédit dans `questions`), vidéo dans le bucket privé `videos` + lien signé 7 jours, `legende.txt` (accroche, sources, crédits, hashtags de `reglages.publication`), `questions.publie_le` = 08:00 Paris, statut « envoyee » réservé avant l'envoi (pas de doublon), 2 messages Discord (lien, puis légende à copier), purge des vidéos de plus de 7 jours. GitHub Actions : `.github/workflows/quotidien.yml` (05:00 UTC, relance manuelle = tout refaire ; lancement automatique seulement si la variable de dépôt `QUOTIDIEN_ACTIF` vaut `true`). Reste (utilisateur) : réactiver Supabase, appliquer `alter table questions add column credit_image` (accord), bot/salon Discord dans `.env` et secrets du dépôt, variable `ADRESSE_SITE`, premier test réel
+- [ ] 7. Automatisation : **code fait le 2026-11-28** — `npm run quotidien` (`src/quotidien.ts`) enchaîne collecter → regrouper → generer → images → audio → preparer → rendre → publier, date fixée une fois en heure de Paris (`QUIZ_DATE`), reprise grâce à `sorties/AAAA-MM-JJ/etapes.json` (`--depuis=etape` pour forcer), alerte Discord en cas d'échec, arrêt si le quiz du jour est déjà envoyé. `npm run publier` (`src/publication/`) : images dans le bucket public `images` (URL + crédit dans `questions`), vidéo dans le bucket privé `videos` + lien signé 7 jours, `legende.txt` (accroche « alors, ça te fait combien sur N ? », lien du site, hashtags de `reglages.publication` ; sources et crédits d'images retirés par défaut, `legendeAvecSources: true` pour les remettre), `questions.publie_le` = 08:00 Paris, statut « envoyee » réservé avant l'envoi (pas de doublon), 2 messages Discord (lien, puis légende à copier), purge des vidéos de plus de 7 jours. GitHub Actions : `.github/workflows/quotidien.yml` (déclenchement `workflow_dispatch` seul, lancé chaque jour à 6 h Paris par cron-job.org via l'API GitHub, le `schedule` GitHub étant trop peu fiable ; reprise après échec grâce au cache de `sorties/` du jour). Reste (utilisateur) : surveiller 7 jours d'affilée sans intervention. Fait : Supabase réactivé, bot/salon Discord et secrets du dépôt, variable de dépôt `ADRESSE_SITE` (https://quizz-actu.vercel.app/), premier test réel réussi sur GitHub Actions le 2026-11-29
 - [ ] 8. Site web du quiz du jour (Next.js 16, `site/`) : **code fait le 2026-11-27** — accueil (dernier quiz publié), `/quiz/AAAA-MM-JJ`, `/archives`, jeu dans le navigateur (chrono `reglages.site.dureeChronoSecondes` = 15 s car pas de voix, explication + lien source, score, partage façon Wordle, série et meilleur score en `localStorage`), lecture serveur seulement (`site/lib/donnees.ts`, `server-only`, clé `service_role`, jamais dans le navigateur), pages régénérées toutes les 5 min, `vercel.json` en `cdg1`. Développement sans base : `SITE_EXEMPLE=chemin/quiz.json npm run dev` (ou `SITE_APERCU_NON_PUBLIES=1` pour voir les quiz non publiés). Reste : remplir `questions.publie_le` et l'URL des images hébergées (étape 7) ; colonne `credit_image` à ajouter au schéma (accord requis) ; mascotte animée avec tenues (aujourd'hui `pigeon.svg` fixe) ; projet Vercel (dossier racine `site`, variables `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`), sous-domaine et déploiement (accord requis). Le projet Supabase `quizz-actu` est **en pause** (inactif) au 2026-11-27 : à réactiver depuis le tableau de bord.
 - [ ] 9. Publication TikTok et extensions
 
@@ -580,7 +580,7 @@ Tout le reste (code, tests, prompts, montage, site) est fait par l'agent.
 | Projet Supabase gratuit (région Paris) et ses clés dans `.env` ; accord pour appliquer le schéma | 1 |
 | Enregistrement des ~25 phrases fixes (liste fournie par l'agent) | 4 |
 | Bot Discord de `Other/Appel` : token régénéré (il est en clair dans le code d'Appel) dans `DISCORD_BOT_TOKEN`, salon privé créé pour le quiz et son identifiant dans `DISCORD_SALON_ID` | 7 |
-| Compte GitHub et dépôt privé pour le projet ; accord pour y ajouter les secrets | 7 |
+| Dépôt GitHub (public) pour le projet ; accord pour y ajouter les secrets | 7 |
 | Clé Pixabay (gratuite) | 6 |
 | Compte TikTok (nom de la chaîne) | 7 |
 | Accord pour le déploiement Vercel et le sous-domaine du site | 8 |
