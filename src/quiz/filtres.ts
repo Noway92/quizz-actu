@@ -30,13 +30,53 @@ export const citationPresente = (citation: string, source: string) => normaliser
 
 export const normaliserTexte = normaliser;
 
-export function problemesQuestion(q: { question: string; choix: string[]; bonneReponse: number }): string[] {
+const MOIS_JOUR_DEBUT: Record<string, number> = {
+  janvier: 0, fevrier: 31, mars: 59, avril: 90, mai: 120, juin: 151,
+  juillet: 181, aout: 212, septembre: 243, octobre: 273, novembre: 304, decembre: 334,
+};
+
+const motifDateJourMois =
+  /^(?:le\s+)?(\d{1,2})(?:er|e)?\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)$/;
+
+const motifContexteFlou =
+  /\b(ce|cet|cette)\s+(histoire|film|livre|serie|rapport|etude|enquete|affaire|decision|mesure|projet|article|classement|evenement|match|club|personne|homme|femme|influenceu[sr]e?|rendez-vous)\b/;
+
+function jourDansAnnee(choixNormalise: string): number | null {
+  const m = choixNormalise.match(motifDateJourMois);
+  if (!m) return null;
+  const jour = Number(m[1]);
+  if (jour < 1 || jour > 31) return null;
+  return MOIS_JOUR_DEBUT[m[2]] + jour;
+}
+
+export function problemesQuestion(
+  q: { question: string; choix: string[]; bonneReponse: number },
+  difficulte?: 1 | 2 | 3,
+): string[] {
   const problemes: string[] = [];
+  const questionNorm = normaliser(q.question);
   const choix = q.choix.map(normaliser);
   if (new Set(choix).size !== choix.length) problemes.push("choix en double");
   const bonne = choix[q.bonneReponse];
-  if (bonne && bonne.length > 3 && normaliser(q.question).includes(bonne)) problemes.push("la question contient la réponse");
+  if (bonne && bonne.length > 3 && questionNorm.includes(bonne)) problemes.push("la question contient la réponse");
   if (choix.some((c) => /^(toutes? les|aucune? (de|des)|les deux|tous)/.test(c))) problemes.push("choix du type « toutes les réponses »");
+  if (motifContexteFlou.test(questionNorm)) problemes.push("référence floue sans contexte");
+
+  const joursDates = choix.map(jourDansAnnee);
+  if (joursDates.every((j): j is number => j !== null)) {
+    if (difficulte !== undefined && difficulte <= 2) {
+      problemes.push("date exacte trop arbitraire");
+    } else {
+      const tries = [...joursDates].sort((a, b) => a - b);
+      const ecartMin = tries.reduce((min, j, i) => {
+        const ecart = i === 0 ? tries[0] + 365 - tries[tries.length - 1] : j - tries[i - 1];
+        return Math.min(min, ecart);
+      }, 365);
+      if (ecartMin < 15) problemes.push("dates trop proches");
+    }
+    return problemes;
+  }
+
   const unites = q.choix.map((c) => normaliser(c).replace(/\d[\d\s.,]*/g, "").trim().replace(/s\b/g, ""));
   const memeUnite = new Set(unites).size === 1;
   const nombres = q.choix.map((c) => {

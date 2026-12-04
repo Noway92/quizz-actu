@@ -92,7 +92,12 @@ export async function regrouperEnSujets(): Promise<BilanRegroupement> {
   const articles = (articlesLus ?? []) as ArticleBase[];
   if (articles.length === 0) return { articlesTraites: 0, sujetsCrees: 0, articlesRattachesAExistants: 0, sujetsMultiSources: 0 };
 
-  const { data: sujetsLus, error: e2 } = await supabase.from("sujets").select("id, cle, titre").gte("premiere_apparition", depuis7j);
+  const { data: sujetsLus, error: e2 } = await supabase
+    .from("sujets")
+    .select("id, cle, titre")
+    .gte("premiere_apparition", depuis7j)
+    .order("premiere_apparition", { ascending: false })
+    .limit(1000);
   if (e2) throw new Error(`Lecture des sujets : ${e2.message}`);
   const existants = (sujetsLus ?? []) as SujetExistant[];
 

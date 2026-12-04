@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { accrocheParDefaut, estAccrocheValide, resoudreAccroche } from "../src/quiz/accroche.js";
 import { ordonnerQuiz } from "../src/quiz/composition.js";
 import { citationPresente, estPolitique, estSensible, problemesQuestion } from "../src/quiz/filtres.js";
-import { editionQuizSchema, questionSchema, verificationAcceptee } from "../src/quiz/schema.js";
+import { editionQuizSchema, questionSchema, verificationAcceptee, verificationAveugleAcceptee } from "../src/quiz/schema.js";
 import { titreCoherent, verifierGroupe } from "../src/quiz/regroupement.js";
-import { choisirSujets, cibleDifficulte, estEligible, panierDe, type Candidat } from "../src/quiz/selection.js";
+import { choisirSujets, cibleDifficulte, estEligible, estUniquementLocal, panierDe, preparerCandidatsTriage, type Candidat } from "../src/quiz/selection.js";
 
 const MAINTENANT = Date.parse("2026-11-17T12:00:00Z");
 const chapo = "Un chapô suffisamment long pour servir de base à une question de quiz sur l'actualité du jour.";
@@ -73,12 +73,46 @@ describe("sélection", () => {
     expect(reserve.every((c) => !retenus.includes(c))).toBe(true);
   });
 
-  it("répartit la difficulté 3 / 4 / 3, les plus couverts en premier", () => {
+  it("répartit la difficulté 4 / 4 / 2, les plus couverts en premier", () => {
     const { retenus } = choisirSujets(candidats, MAINTENANT);
     const cibles = [...cibleDifficulte(retenus).values()];
-    expect(cibles.filter((d) => d === 1)).toHaveLength(3);
+    expect(cibles.filter((d) => d === 1)).toHaveLength(4);
     expect(cibles.filter((d) => d === 2)).toHaveLength(4);
-    expect(cibles.filter((d) => d === 3)).toHaveLength(3);
+    expect(cibles.filter((d) => d === 3)).toHaveLength(2);
+  });
+
+  it("privilégie les sujets jugés intéressants et pénalise les articles purement locaux", () => {
+    const local = sujet("france", 1, {
+      articles: [{ source: "franceinfo", titre: "Rapport local", chapo: chapo + chapo, url: "https://france3-regions.franceinfo.fr/corse/rapport-local-123.html", collecteLe: "2026-11-17T06:00:00Z" }],
+    });
+    const national = sujet("france", 1, {
+      articles: [{ source: "franceinfo", titre: "Actu nationale", chapo, url: "https://www.francetvinfo.fr/societe/actu-nationale.html", collecteLe: "2026-11-17T06:00:00Z" }],
+    });
+    expect(estUniquementLocal(local)).toBe(true);
+    expect(estUniquementLocal(national)).toBe(false);
+
+    const ennuyeux = sujet("france", 4);
+    const passionnant = sujet("culture", 2);
+    const noteMoyen = sujet("france", 1);
+    const nonNote = sujet("france", 5);
+    const notes = new Map<number, number>([
+      [ennuyeux.id, 1],
+      [passionnant.id, 5],
+      [noteMoyen.id, 3],
+    ]);
+    const base = Array.from({ length: 12 }, (_, i) => sujet(i < 8 ? "france" : "monde", 2));
+    const { retenus } = choisirSujets([ennuyeux, nonNote, noteMoyen, passionnant, ...base], MAINTENANT, [], notes);
+    expect(retenus).toContain(passionnant);
+    expect(retenus).toContain(noteMoyen);
+    expect(retenus).not.toContain(ennuyeux);
+  });
+
+  it("prépare un vivier équilibré pour le tri éditorial", () => {
+    const vivier = preparerCandidatsTriage(candidats, MAINTENANT);
+    expect(vivier.length).toBeGreaterThan(0);
+    expect(vivier.length).toBeLessThanOrEqual(30);
+    expect(vivier.some((c) => panierDe(c.categorie) === "monde")).toBe(true);
+    expect(vivier.some((c) => panierDe(c.categorie) === "insolite")).toBe(true);
   });
 });
 
@@ -126,6 +160,11 @@ describe("filtres de contenu", () => {
     expect(problemesQuestion({ question: "Combien ?", choix: ["500 milliers", "2 millions", "50 millions", "500 millions"], bonneReponse: 1 })).toEqual([]);
     expect(problemesQuestion({ question: "Combien ?", choix: ["12 %", "19 %", "27 %", "44 %"], bonneReponse: 1 })).toEqual([]);
     expect(problemesQuestion({ question: "Quelle ville ?", choix: ["Paris", "Lyon", "Lille", "Nice"], bonneReponse: 1 })).toEqual([]);
+    expect(problemesQuestion({ question: "Jusqu'à quelle date ?", choix: ["1er décembre", "12 décembre", "31 décembre", "15 janvier"], bonneReponse: 1 }, 1)).toContain("date exacte trop arbitraire");
+    expect(problemesQuestion({ question: "Jusqu'à quelle date ?", choix: ["1er décembre", "12 décembre", "31 décembre", "15 janvier"], bonneReponse: 1 }, 3)).toContain("dates trop proches");
+    expect(problemesQuestion({ question: "À quelle date ?", choix: ["15 janvier", "10 avril", "20 juillet", "25 octobre"], bonneReponse: 1 }, 3)).toEqual([]);
+    expect(problemesQuestion({ question: "Combien de routiers sont au centre de cette histoire ?", choix: ["2", "5", "9", "15"], bonneReponse: 0 })).toContain("référence floue sans contexte");
+    expect(problemesQuestion({ question: "Lequel de ces effets est observé sans smartphone à l'école ?", choix: ["Meilleure attention", "Note doublée", "Zéro devoirs", "Vacances plus longues"], bonneReponse: 0 })).toEqual([]);
   });
 });
 
@@ -162,6 +201,11 @@ describe("schéma de question", () => {
     expect(questionSchema.safeParse({ ...base, explication: "Le ministre de l'Ense教学 a annoncé" }).success).toBe(false);
   });
 
+  it("refuse les questions (> 100 car.) et les choix (> 35 car.) trop longs", () => {
+    expect(questionSchema.safeParse({ ...base, question: "Q".repeat(101) }).success).toBe(false);
+    expect(questionSchema.safeParse({ ...base, choix: ["A".repeat(36), "Brésil", "Japon", "Canada"] }).success).toBe(false);
+  });
+
   it("n'accepte la vérification que si tout est bon", () => {
     const ok = { bonneReponseJuste: true, autresChoixFaux: true, neutre: true, ambigue: false, tropDifficile: false, sujetSensible: false, politique: false, raison: "" };
     expect(verificationAcceptee(ok)).toBe(true);
@@ -169,6 +213,15 @@ describe("schéma de question", () => {
     expect(verificationAcceptee({ ...ok, tropDifficile: true })).toBe(false);
     expect(verificationAcceptee({ ...ok, sujetSensible: true })).toBe(false);
     expect(verificationAcceptee({ ...ok, politique: true })).toBe(false);
+  });
+
+  it("n'accepte la vérification à l'aveugle que si les 4 critères passent", () => {
+    const ok = { comprehensibleSeule: true, interessante: true, formulationSimple: true, niveauAdapte: true, raison: "" };
+    expect(verificationAveugleAcceptee(ok)).toBe(true);
+    expect(verificationAveugleAcceptee({ ...ok, comprehensibleSeule: false })).toBe(false);
+    expect(verificationAveugleAcceptee({ ...ok, interessante: false })).toBe(false);
+    expect(verificationAveugleAcceptee({ ...ok, formulationSimple: false })).toBe(false);
+    expect(verificationAveugleAcceptee({ ...ok, niveauAdapte: false })).toBe(false);
   });
 });
 

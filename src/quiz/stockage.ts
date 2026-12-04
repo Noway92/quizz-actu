@@ -26,10 +26,13 @@ export async function chargerQuestionsRecentes(date: string, jours = reglages.qu
 
 export async function chargerCandidats(): Promise<Candidat[]> {
   const depuis = new Date(Date.now() - 4 * 86400_000).toISOString();
+  // Priorité aux sujets multi-sources puis aux plus récents pour ne jamais tronquer les actus du jour au plafond de 1000 lignes.
   const { data, error } = await clientSupabase()
     .from("sujets")
     .select("id, cle, titre, categorie, nombre_sources, derniere_utilisation, articles(source, titre, chapo, url, collecte_le)")
     .gte("premiere_apparition", depuis)
+    .order("nombre_sources", { ascending: false })
+    .order("premiere_apparition", { ascending: false })
     .limit(1000);
   if (error) throw new Error(`Lecture des sujets : ${error.message}`);
   return (data ?? []).map((s) => ({

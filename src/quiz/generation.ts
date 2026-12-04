@@ -4,29 +4,88 @@ import { texteArticle } from "../collecte/texte-article.js";
 import { demanderJson } from "../lib/mistral.js";
 import { accrocheParDefaut, estAccrocheValide } from "./accroche.js";
 import { citationPresente, problemesQuestion } from "./filtres.js";
-import { accrocheSchema, questionSchema, verificationAcceptee, verificationSchema, type Question, type Verification } from "./schema.js";
+import {
+  accrocheSchema,
+  questionSchema,
+  triageSujetsSchema,
+  verificationAcceptee,
+  verificationAveugleAcceptee,
+  verificationAveugleSchema,
+  verificationSchema,
+  type Question,
+  type Verification,
+} from "./schema.js";
 import type { Candidat } from "./selection.js";
 
 const LISTE_ACCESSOIRES_PROMPT = LISTE_ACCESSOIRES.map((a) => `- ${a} (${ACCROCHES[a]}) : ${DESCRIPTIONS_ACCESSOIRES[a]}`).join("\n");
 
+const { longueurMaxQuestion, longueurMaxChoix } = reglages.quiz;
+
 const REGLES = `Tu écris des questions de quiz d'actualité en français pour une vidéo TikTok grand public (3 secondes de réflexion).
 
 Règles :
-- Question factuelle, neutre et accessible : on doit pouvoir la trouver en suivant l'actualité de loin, par culture générale ou par déduction. Elle se comprend SANS avoir lu l'article (cite les noms complets, précise le contexte).
-- Privilégie le fait principal ou le plus parlant de l'article. JAMAIS de question de pur hasard sur un détail obscur ou anecdotique (pas d'heure exacte, pas de rang secondaire dans un classement, pas de nom d'un intervenant/auteur peu connu, pas de petit village inconnu, pas de chiffre arbitraire).
+- Question COURTE et DIRECTE (${longueurMaxQuestion} caractères maximum, idéalement 55 à 85) : une seule phrase claire, en français simple. Supprime les détails administratifs ou trop spécifiques qui alourdissent (écris « trois élèves policiers » plutôt que « trois élèves de l'École nationale de police de Cannes-Écluse »).
+- Contexte AUTONOME : on doit immédiatement comprendre de quoi on parle SANS avoir lu l'article. Jamais de référence dans le vide (« cette histoire », « ce film », « cette étude », « l'influenceuse » sans préciser).
+- INTÉRÊT RÉEL : pose une question dont le grand public a envie de connaître la réponse (fait marquant, surprenant, culturel, sportif, tech ou de société). JAMAIS un détail sans intérêt dont tout le monde se fiche (pas de date d'arrêté préfectoral, pas d'heure exacte, pas de chiffre d'étude obscure, pas de détail d'une œuvre inconnue, pas d'intervenant secondaire inconnu).
+- Accessible en 3 secondes : on doit pouvoir trouver en suivant l'actualité de loin, par culture générale ou par logique/élimination. Factuelle et neutre, sans opinion ni jugement.
 - La bonne réponse figure explicitement dans l'article. Une seule réponse possible : si la question peut avoir deux réponses justes, reformule-la.
-- 4 choix courts. Les 3 mauvais choix restent crédibles (jamais absurdes, jamais « toutes les réponses »), mais doivent être NETTEMENT DISTINCTS de la bonne réponse pour éviter les pièges gratuits. Évite les choix trop proches, quasi synonymes ou facilement confondables. Pour une valeur chiffrée ou une date : jamais de suite régulière (pas 10/20/30/40) et jamais de valeurs serrées (pas 3/5/6/9 ni 2008/2010/2012/2015) : prends des paliers franchement espacés (au moins 40 % d'écart, ou au moins 5 ans d'écart pour des années). Répartis la position de la bonne réponse au hasard.
+- 4 choix ULTRA-COURTS et DIRECTS (${longueurMaxChoix} caractères maximum, idéalement 1 à 4 mots : un nom, un lieu, un pays, une action simple). Langage courant compris par tout le monde, pas de jargon administratif ni de phrases entières (ex. « Ils ont été renvoyés », « Un blâme », « Une mutation », « Une amende » plutôt que « Renvoyés pour inaptitude à la fonction »).
+- Les 3 mauvais choix restent crédibles (jamais absurdes, jamais « toutes les réponses »), mais NETTEMENT DISTINCTS de la bonne réponse pour éviter les pièges gratuits. Pour une valeur chiffrée ou une année : jamais de suite régulière (pas 10/20/30/40) et jamais de valeurs serrées (au moins 40 % d'écart, ou au moins 5 ans pour des années). Répartis la position de la bonne réponse au hasard.
 - AUCUNE politique : pas de question sur un parti, un élu, un ministre, un candidat, une élection, un vote, une loi débattue ou une prise de position. Ne nomme jamais une personnalité politique (ni dans la question, ni dans les choix, ni dans l'explication), même si l'article en parle : choisis alors un autre fait de l'article, sans personne, ou renonce.
 - Pas de question sur un décès, un attentat, une victime, un mineur ou une affaire judiciaire en cours.
-- Question de 140 caractères maximum, choix de 60 maximum, explication d'une phrase (160 maximum) qui énonce le fait, sans jamais parler de « l'article », « le titre » ou « selon le texte ».
+- Explication d'une phrase (160 caractères maximum) simple et directe, sans jamais parler de « l'article », « le titre » ou « selon le texte ».
 - Aucun repère temporel relatif (« ce mardi », « hier », « demain », « cette semaine ») : la vidéo sera vue plus tard. Utilise une date complète ou aucun repère.
 - Les chiffres et dates de la question doivent être exacts : ne jamais déformer ce qui est écrit dans l'article.`;
 
 const CONSIGNES_DIFFICULTE = {
-  1: "Difficulté 1 (facile) : fait central et très connu, trouvable immédiatement par culture générale ou logique. Les 3 mauvais choix doivent être franchement éloignés de la bonne réponse pour permettre d'éliminer facilement en 3 secondes. Évite les chiffres exacts et les noms peu connus.",
-  2: "Difficulté 2 (moyenne) : fait marquant de l'article, accessible à quelqu'un qui suit les gros titres. Les 3 mauvais choix restent clairement distincts (pas de lieux voisins, pas de noms confondables, pas de chiffres rapprochés).",
-  3: "Difficulté 3 (difficile) : détail un peu plus précis mais intéressant et déductible (jamais une heure, un score anecdotique ou un intervenant inconnu). Les mauvais choix appartiennent au même univers tout en restant suffisamment distincts pour ne pas ressembler à un piège de pur hasard.",
+  1: "Difficulté 1 (facile) : fait central très connu ou trouvable immédiatement par culture générale ou bon sens. Question très courte, 4 choix très courts (1 à 3 mots) franchement éloignés pour éliminer vite en 3 secondes. INTERDIT : chiffres exacts, pourcentages, dates précises et noms peu connus.",
+  2: "Difficulté 2 (moyenne) : fait marquant et intéressant de l'article, accessible à quelqu'un qui suit les gros titres ou raisonne 3 secondes. Choix courts (1 à 4 mots) clairement distincts. INTERDIT : dates exactes jour/mois et statistiques obscures.",
+  3: "Difficulté 3 (difficile) : fait un peu plus précis ou culture générale liée à l'actu, mais toujours INTÉRESSANT et déductible (jamais de pure loterie ni de détail bureaucratique). Choix courts et suffisamment distincts.",
 } as const;
+
+const LIBELLES_DIFFICULTE = {
+  1: "facile (très accessible, trouvable par bon sens, culture générale ou grosse actu en 3 s)",
+  2: "moyenne (accessible via les gros titres ou une déduction simple, pas de date exacte ni stat obscure)",
+  3: "difficile (challenge intéressant ou culture générale liée à l'actu, sans pure loterie)",
+} as const;
+
+export async function noterInteretSujets(
+  candidats: Candidat[],
+  journal: (msg: string) => void = () => {},
+): Promise<Map<number, number>> {
+  const notes = new Map<number, number>();
+  if (candidats.length === 0) return notes;
+  const liste = candidats
+    .map((c) => {
+      const chapo = c.articles.reduce((m, a) => (a.chapo.length > m.length ? a.chapo : m), "").slice(0, 140);
+      return `#${c.id} [${c.categorie} · ${c.nombreSources} src] ${c.titre}${chapo ? " — " + chapo : ""}`;
+    })
+    .join("\n");
+  try {
+    const resultat = await demanderJson({
+      modele: reglages.mistral.modeleTexteLeger,
+      schema: triageSujetsSchema,
+      nomSchema: "triage_sujets",
+      temperature: 0.1,
+      systeme:
+        "Tu es rédacteur en chef d'un quiz d'actualité grand public sur TikTok en français.\n" +
+        "Note chaque sujet de 1 à 5 selon l'ENVIE qu'il donne au grand public de connaître la réponse :\n" +
+        "- 5 : gros sujet marquant, populaire, culturel, sportif, tech, insolite ou sociétal dont tout le monde a envie de savoir la réponse.\n" +
+        "- 4 : bon sujet national ou international clair, intéressant et accessible.\n" +
+        "- 3 : sujet correct mais un peu moins connu ou moins accrocheur.\n" +
+        "- 2 : sujet trop local, bureaucratique, administratif ou de niche (arrêté préfectoral, rapport régional ancien, détail mineur).\n" +
+        "- 1 : sans intérêt grand public (« on s'en fout » : petit fait local, œuvre confidentielle inconnue, statistique obscure).",
+      utilisateur: `Note chaque sujet ci-dessous de 1 à 5 (renvoie une note pour chaque id) :\n\n${liste}`,
+    });
+    const idsValides = new Set(candidats.map((c) => c.id));
+    for (const n of resultat.notes) {
+      if (idsValides.has(n.id)) notes.set(n.id, n.interet);
+    }
+  } catch (erreur) {
+    journal(`tri éditorial ignoré : ${(erreur as Error).message.slice(0, 120)}`);
+  }
+  return notes;
+}
 
 export interface ContexteSujet {
   candidat: Candidat;
@@ -57,11 +116,15 @@ export async function genererQuestion(
   cible: { difficulte: 1 | 2 | 3; type: string },
   journal: (msg: string) => void = () => {},
 ): Promise<ResultatQuestion | null> {
-  const { effortRaisonnement, modeleTexte } = reglages.mistral;
+  const { effortRaisonnement, modeleTexte, modeleTexteLeger } = reglages.mistral;
   const titre = contexte.candidat.titre;
+  let dernierRefus = "";
 
   for (let essai = 1; essai <= reglages.quiz.essaisParQuestion; essai++) {
     try {
+      const retourPrecedent = dernierRefus
+        ? `\n\nIMPORTANT — Ta tentative précédente a été refusée : ${dernierRefus}. Corrige ce problème (raccourcis, simplifie ou choisis un angle plus intéressant et plus clair sur l'article).`
+        : "";
       const q = await demanderJson({
         modele: modeleTexte,
         schema: questionSchema,
@@ -69,22 +132,48 @@ export async function genererQuestion(
         systeme: REGLES,
         utilisateur:
           `Catégorie du sujet : ${contexte.candidat.categorie}.\n${CONSIGNES_DIFFICULTE[cible.difficulte]}\n` +
-          `Type de question souhaité : « ${cible.type} » (si l'article ne s'y prête pas naturellement sans tomber dans un détail obscur, choisis un autre type plus parlant).\n\n` +
-          `Article(s) :\n${contexte.texte}\n\nÉcris UNE question. "citation" doit recopier mot pour mot une phrase de l'article qui prouve la bonne réponse. ` +
-          `"difficulte" vaut ${cible.difficulte}.\n` +
+          `Angle suggéré (facultatif) : « ${cible.type} » — change librement si un autre angle donne une question plus courte, plus naturelle et plus intéressante.\n\n` +
+          `Article(s) :\n${contexte.texte}\n\nÉcris UNE question courte (≤ ${longueurMaxQuestion} car.) avec 4 choix très courts (≤ ${longueurMaxChoix} car., 1 à 4 mots). ` +
+          `"citation" doit recopier mot pour mot une phrase de l'article qui prouve la bonne réponse. "difficulte" vaut ${cible.difficulte}.\n` +
           `Pour "accessoires" (0 à 2 éléments), choisis uniquement parmi cette liste fermée. Le Pigeon garde le même chapeau toute la vidéo et n'en change que 2 fois au plus : ajoute un CHAPEAU (point d'accroche "tete") seulement si le sujet impose un look très marqué. Ajoute au plus 1 OBJET (autre point d'accroche) uniquement s'il a un lien évident avec la question. Dans le doute, renvoie []. Jamais deux pièces sur le même point d'accroche, rien de politique :\n${LISTE_ACCESSOIRES_PROMPT}\n` +
-          `Champ optionnel "funFact" : uniquement si la catégorie est "insolite" ou si l'article contient un chiffre/détail surprenant, une phrase très courte (≤ 100 caractères) pour l'intervention reporter du Pigeon (sinon omets-le).`,
+          `Champ optionnel "funFact" : uniquement si la catégorie est "insolite" ou si l'article contient un chiffre/détail surprenant, une phrase très courte (≤ 100 caractères) pour l'intervention reporter du Pigeon (sinon omets-le).` +
+          retourPrecedent,
         effortRaisonnement,
         temperature: 0.4,
       });
 
       if (!citationPresente(q.citation, contexte.texte)) {
+        dernierRefus = "la citation ne figure pas mot pour mot dans l'article";
         journal(`citation introuvable (${titre.slice(0, 50)}), essai ${essai}`);
         continue;
       }
-      const problemes = problemesQuestion(q);
+      const problemes = problemesQuestion(q, cible.difficulte);
       if (problemes.length) {
-        journal(`question rejetée (${problemes.join(", ")}), essai ${essai}`);
+        dernierRefus = problemes.join(", ");
+        journal(`question rejetée (${dernierRefus}), essai ${essai}`);
+        continue;
+      }
+
+      // Contrôle à l'aveugle (sans l'article) pour éviter le biais rétrospectif : vérifie clarté, intérêt, concision et facilité réelle.
+      const aveugle = await demanderJson({
+        modele: modeleTexteLeger,
+        schema: verificationAveugleSchema,
+        nomSchema: "verification_aveugle",
+        systeme:
+          "Tu es un joueur français grand public qui découvre une question de quiz TikTok (3 secondes pour répondre), SANS avoir lu l'article source. Sois exigeant.",
+        utilisateur:
+          `Niveau visé : difficulté ${cible.difficulte}/3 — ${LIBELLES_DIFFICULTE[cible.difficulte]}.\n\n` +
+          `Question : ${q.question}\nChoix : ${q.choix.map((c, i) => `${i}. ${c}`).join(" | ")}\n` +
+          `Bonne réponse annoncée : ${q.bonneReponse}\n\nÉvalue (true = bon, false = problème) :\n` +
+          `- comprehensibleSeule : on comprend immédiatement de quoi on parle sans avoir lu l'article (pas de « cette histoire », « ce film », ni contexte manquant) ;\n` +
+          `- interessante : le grand public a vraiment envie de connaître la réponse (false si c'est un détail sans intérêt, un arrêté local, une date arbitraire ou une micro-info dont tout le monde se fiche) ;\n` +
+          `- formulationSimple : question et choix courts, directs, en français correct et naturel, sans jargon administratif ni détails trop spécifiques ni mot tronqué, lisibles en 3 secondes ;\n` +
+          `- niveauAdapte : un joueur qui suit l'actu de loin (sans avoir lu l'article) a une vraie chance de trouver ou d'éliminer les mauvais choix pour ce niveau de difficulté (false si c'est de la pure devinette, une date exacte ou un chiffre/nom trop obscur).`,
+        temperature: 0.1,
+      });
+      if (!verificationAveugleAcceptee(aveugle)) {
+        dernierRefus = aveugle.raison;
+        journal(`refusée à l'aveugle (${titre.slice(0, 50)}) : ${aveugle.raison}`);
         continue;
       }
 
@@ -94,20 +183,23 @@ export async function genererQuestion(
         nomSchema: "verification",
         systeme: "Tu es un correcteur strict de quiz d'actualité. Tu ne vois que l'article et la question, pas le raisonnement de l'auteur.",
         utilisateur:
-          `Article :\n${contexte.texte}\n\nQuestion : ${q.question}\nChoix : ${q.choix.map((c, i) => `${i}. ${c}`).join(" | ")}\n` +
+          `Article :\n${contexte.texte}\n\nNiveau visé : difficulté ${cible.difficulte}/3 (${LIBELLES_DIFFICULTE[cible.difficulte]}).\n` +
+          `Question : ${q.question}\nChoix : ${q.choix.map((c, i) => `${i}. ${c}`).join(" | ")}\n` +
           `Bonne réponse annoncée : ${q.bonneReponse}\n\nVérifie :\n` +
           `- bonneReponseJuste : la bonne réponse est exacte d'après l'article ;\n- autresChoixFaux : les 3 autres choix sont faux d'après l'article ;\n` +
           `- neutre : la question est factuelle, sans opinion, et se comprend seule ;\n` +
           `- ambigue : un autre choix pourrait être jugé correct, ou la question admet plusieurs lectures (true = problème) ;\n` +
-          `- tropDifficile : les choix sont trop proches/confondables (ex. chiffres ou dates très serrés, lieux/noms trop voisins) OU la question porte sur un détail anecdotique impossible à deviner sans avoir lu l'article (ex. heure exacte, intervenant secondaire inconnu, petit village obscur) (true = problème) ;\n` +
+          `- tropDifficile : la question porte sur un détail anecdotique/secondaire de l'article, une date ou un chiffre arbitraire, ou des choix trop proches pour le niveau ${cible.difficulte}/3 (true = problème) ;\n` +
           `- politique : la question ou les choix nomment une personnalité politique ou un parti, ou portent sur une élection, un vote, une loi débattue ou une prise de position politique (true = problème) ;\n` +
           `- sujetSensible : la question touche à un décès, un attentat, une victime, un mineur ou une affaire judiciaire en cours (true = problème).`,
         effortRaisonnement,
         temperature: 0.2,
       });
       if (verificationAcceptee(verification)) return { question: q, verification, essais: essai };
+      dernierRefus = verification.raison;
       journal(`refusée par le correcteur (${titre.slice(0, 50)}) : ${verification.raison}`);
     } catch (erreur) {
+      dernierRefus = (erreur as Error).message.slice(0, 140);
       journal(`erreur (${titre.slice(0, 40)}) : ${(erreur as Error).message.slice(0, 160)}`);
     }
   }

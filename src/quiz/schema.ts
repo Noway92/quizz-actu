@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { reglages } from "../../config/reglages.js";
 import { LISTE_ACCESSOIRES, MAX_ACCESSOIRES } from "../../config/tenues.js";
 import { estAccrocheValide } from "./accroche.js";
 
@@ -9,8 +10,8 @@ const texteLatin = (max: number, min = 1) =>
   z.string().min(min).max(max).refine((s) => latin.test(s), "caractères non latins");
 
 export const questionSchema = z.object({
-  question: texteLatin(140, 10),
-  choix: z.array(texteLatin(60)).length(4),
+  question: texteLatin(reglages.quiz.longueurMaxQuestion, 10),
+  choix: z.array(texteLatin(reglages.quiz.longueurMaxChoix)).length(4),
   bonneReponse: z.number().int().min(0).max(3),
   explication: texteLatin(160, 5),
   citation: z.string().min(15),
@@ -47,3 +48,24 @@ export type Verification = z.infer<typeof verificationSchema>;
 
 export const verificationAcceptee = (v: Verification) =>
   v.bonneReponseJuste && v.autresChoixFaux && v.neutre && !v.ambigue && !v.tropDifficile && !v.sujetSensible && !v.politique;
+
+export const verificationAveugleSchema = z.object({
+  comprehensibleSeule: z.boolean(),
+  interessante: z.boolean(),
+  formulationSimple: z.boolean(),
+  niveauAdapte: z.boolean(),
+  raison: z.string(),
+});
+export type VerificationAveugle = z.infer<typeof verificationAveugleSchema>;
+
+export const verificationAveugleAcceptee = (v: VerificationAveugle) =>
+  v.comprehensibleSeule && v.interessante && v.formulationSimple && v.niveauAdapte;
+
+export const triageSujetsSchema = z.object({
+  notes: z.array(
+    z.object({
+      id: z.number().int(),
+      interet: z.number().int().min(1).max(5),
+    }),
+  ),
+});

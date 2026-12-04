@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dedoublonner, filtrerRecents, hashTitre, normaliserUrl, type Article } from "../src/collecte/articles.js";
+import { extraireTexteHtml } from "../src/collecte/texte-article.js";
 
 const art = (titre: string, url: string, publieLe: Date | null): Article => ({
   titre, url, publieLe, chapo: "", source: "x", categorie: "france", hashTitre: hashTitre(titre),
@@ -27,5 +28,24 @@ describe("collecte", () => {
       art("Sans date", "https://a.fr/3", null),
     ];
     expect(filtrerRecents(liste, maintenant).map((a) => a.titre)).toEqual(["Récent", "Sans date"]);
+  });
+
+  it("n'extrait que l'article principal et ignore les encarts « À lire aussi »", () => {
+    const html = `
+      <main>
+        <article>
+          <p>Premier paragraphe complet sur le sujet principal de Grenoble et son jumelage municipal avec une ville étrangère.</p>
+          <p>Deuxième paragraphe détaillant les raisons de cette décision votée en conseil municipal après plusieurs mois de débats.</p>
+          <p><a href="/autre">Deux Russes arrêtés et expulsés pour avoir piloté un drone au-dessus des Invalides à Paris hier soir.</a></p>
+          <div class="related-articles"><p>Un autre article recommandé totalement sans rapport qui parle d'un tout autre événement national.</p></div>
+        </article>
+        <article>
+          <p>Carte secondaire hors sujet : Deux Russes arrêtés et expulsés après le survol des Invalides à Paris.</p>
+        </article>
+      </main>`;
+    const extrait = extraireTexteHtml(html, "Chapô sur Grenoble.");
+    expect(extrait).toContain("conseil municipal");
+    expect(extrait).not.toContain("Invalides");
+    expect(extrait).not.toContain("recommandé");
   });
 });

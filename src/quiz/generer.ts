@@ -6,8 +6,8 @@ import { consommationDuJour } from "../lib/mistral.js";
 import { enParallele } from "../lib/parallele.js";
 import { ordonnerQuiz } from "./composition.js";
 import { jetonsDe, ressembleA } from "./doublons.js";
-import { genererAccroche, genererQuestion, preparerContexte } from "./generation.js";
-import { choisirSujets, cibleDifficulte, panierDe, typeQuestion, type Candidat } from "./selection.js";
+import { genererAccroche, genererQuestion, noterInteretSujets, preparerContexte } from "./generation.js";
+import { choisirSujets, cibleDifficulte, panierDe, preparerCandidatsTriage, typeQuestion, type Candidat } from "./selection.js";
 import { chargerCandidats, chargerQuestionsRecentes, enregistrerQuiz, type QuestionFinale } from "./stockage.js";
 
 const sansBase = process.argv.includes("--sans-base");
@@ -27,10 +27,19 @@ const journal = (msg: string) => console.log("  " + msg);
 
 const candidats = await chargerCandidats();
 const passees = await chargerQuestionsRecentes(date);
-const { retenus, reserve } = choisirSujets(candidats, Date.now(), passees.map((q) => `${q.texte} ${q.sujetTitre}`));
-const cibles = cibleDifficulte(retenus);
-console.log(`${candidats.length} sujets en base, ${retenus.length} retenus, ${reserve.length} en réserve (${passees.length} questions des derniers jours comparées)`);
-retenus.forEach((c) => console.log(`  [${c.categorie}] ${c.nombreSources} src · ${c.titre}`));
+const maintenant = Date.now();
+const textesDejaPoses = passees.map((q) => `${q.texte} ${q.sujetTitre}`);
+const aTrier = preparerCandidatsTriage(candidats, maintenant, textesDejaPoses);
+const notesInteret = await noterInteretSujets(aTrier, journal);
+const { retenus, reserve } = choisirSujets(candidats, maintenant, textesDejaPoses, notesInteret);
+const cibles = cibleDifficulte(retenus, notesInteret);
+console.log(
+  `${candidats.length} sujets en base, ${aTrier.length} notés, ${retenus.length} retenus, ${reserve.length} en réserve (${passees.length} questions des derniers jours comparées)`,
+);
+retenus.forEach((c) => {
+  const note = notesInteret.get(c.id);
+  console.log(`  [${c.categorie}] ${c.nombreSources} src${note ? ` · intérêt ${note}/5` : ""} · ${c.titre}`);
+});
 
 // Un sujet peut mélanger plusieurs actus : on compare aussi les questions elles-mêmes, aux questions récentes et entre elles.
 const jetonsPasses = passees.map((q) => jetonsDe(q.texte));
