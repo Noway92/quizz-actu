@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Audio, continueRender, delayRender, Sequence, staticFile } from "remotion";
-import { Intro, Outro } from "./composants/Ecrans";
+import { Outro } from "./composants/Ecrans";
+import { IntroMurLiege } from "./composants/IntroMurLiege";
 import { Question } from "./composants/Question";
 import { calculerMinutage, volumeMusique } from "./minutage";
 import { chargerPolices } from "./theme";
@@ -21,13 +22,13 @@ export const Quiz = (donnees: DonneesVideo) => {
     <>
       {donnees.musique ? <Audio src={staticFile(donnees.musique.fichier)} volume={(frame) => volumeMusique(frame, m, donnees)} loop /> : null}
       <Sequence from={m.intro.debut} durationInFrames={m.intro.duree}>
-        <Intro
+        <IntroMurLiege
           date={donnees.date}
-          couleur={COULEUR_ACCUEIL}
           audio={donnees.audioIntro}
           accroche={donnees.accroche}
           editionSpeciale={donnees.editionSpeciale}
-          tenue={plan.base}
+          questions={donnees.questions}
+          couleurs={donnees.couleurs}
         />
       </Sequence>
       {donnees.questions.map((q, i) => (

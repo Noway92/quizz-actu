@@ -24,12 +24,12 @@ export const questionSchema = z.object({
 export type Question = z.infer<typeof questionSchema>;
 
 export const accrocheSchema = z.object({
-  accroche: texteLatin(80, 6).refine((s) => estAccrocheValide(s), "accroche interdite ou trop longue"),
+  accroche: texteLatin(140, 6).refine((s) => estAccrocheValide(s), "accroche interdite ou trop longue"),
 });
 
 export const editionQuizSchema = z.object({
   date: z.string(),
-  accroche: texteLatin(80, 6).refine((s) => estAccrocheValide(s), "accroche invalide").optional(),
+  accroche: texteLatin(140, 6).refine((s) => estAccrocheValide(s), "accroche invalide").optional(),
   editionSpeciale: z.boolean().optional(),
   questions: z.array(questionSchema),
 });

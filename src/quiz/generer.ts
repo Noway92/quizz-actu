@@ -6,7 +6,8 @@ import { consommationDuJour } from "../lib/mistral.js";
 import { enParallele } from "../lib/parallele.js";
 import { ordonnerQuiz } from "./composition.js";
 import { jetonsDe, ressembleA } from "./doublons.js";
-import { genererAccroche, genererQuestion, noterInteretSujets, preparerContexte } from "./generation.js";
+import { accrocheParDefaut } from "./accroche.js";
+import { genererQuestion, noterInteretSujets, preparerContexte } from "./generation.js";
 import { choisirSujets, cibleDifficulte, panierDe, preparerCandidatsTriage, typeQuestion, type Candidat } from "./selection.js";
 import { chargerCandidats, chargerQuestionsRecentes, enregistrerQuiz, type QuestionFinale } from "./stockage.js";
 
@@ -117,7 +118,7 @@ if (questions.length < reglages.nombreQuestions) {
 }
 
 const quiz = ordonnerQuiz(questions);
-const accroche = await genererAccroche(quiz, date);
+const accroche = accrocheParDefaut(date);
 await ecrireSortie("quiz.json", { date, accroche, editionSpeciale, questions: quiz });
 if (!sansBase) await enregistrerQuiz(date, quiz);
 

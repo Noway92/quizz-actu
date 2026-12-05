@@ -271,3 +271,15 @@ describe("accroche dynamique quotidienne", () => {
     expect(a.toLowerCase()).not.toContain("tu fais combien");
   });
 });
+
+describe("accroche d'ouverture", () => {
+  it("part de « Non, tu n'as pas vraiment suivi l'actu cette semaine. » avec la relance « Prouve-moi le contraire. »", async () => {
+    const { ACCROCHES_DEFAUT, BASE_ACCROCHE } = await import("../src/quiz/accroche.js");
+    for (const a of ACCROCHES_DEFAUT) {
+      expect(a.startsWith(BASE_ACCROCHE)).toBe(true);
+      expect(estAccrocheValide(a)).toBe(true);
+    }
+    expect(accrocheParDefaut("2026-12-05")).toBe("Non, tu n'as pas vraiment suivi l'actu cette semaine. Prouve-moi le contraire.");
+    expect(accrocheParDefaut("2026-12-05")).toBe(accrocheParDefaut("2026-12-05"));
+  });
+});

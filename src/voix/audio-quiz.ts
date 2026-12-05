@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { dossierDuJour } from "../collecte/articles.js";
+import { resoudreAccroche } from "../quiz/accroche.js";
 import { enParallele } from "../lib/parallele.js";
 import { assembler } from "./assemblage.js";
 import { dureeWav } from "./audio.js";
@@ -178,7 +179,7 @@ if (process.argv[1]?.endsWith("audio-quiz.ts")) {
   const quiz = JSON.parse(await readFile(join(dossier, "quiz.json"), "utf8"));
   console.log(`Phrases fixes enregistrées : ${phrasesPresentes().length}/${CATALOGUE.length}`);
   const plan = await genererAudios(quiz.questions, voixId, dossier, {
-    accroche: quiz.accroche,
+    accroche: resoudreAccroche(quiz.accroche, quiz.date),
     editionSpeciale: quiz.editionSpeciale,
   });
   await writeFile(join(dossier, "audio", "plan.json"), JSON.stringify(plan, null, 2));

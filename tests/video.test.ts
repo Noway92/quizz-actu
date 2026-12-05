@@ -103,3 +103,12 @@ describe("scénettes du Pigeon et grille des rangs", () => {
     expect(RANGS_REDACTION[3].titre).toBe("Rédac' chef");
   });
 });
+
+describe("intro mur de liège", () => {
+  it("donne la même variante pour une même date et en change d'un jour à l'autre", async () => {
+    const { choisirVarianteMur } = await import("../video/composants/IntroMurLiege");
+    expect(choisirVarianteMur("2026-12-02")).toEqual(choisirVarianteMur("2026-12-02"));
+    const jours = Array.from({ length: 14 }, (_, i) => JSON.stringify(choisirVarianteMur(`2026-12-${String(i + 1).padStart(2, "0")}`)));
+    expect(new Set(jours).size).toBeGreaterThanOrEqual(8);
+  });
+});

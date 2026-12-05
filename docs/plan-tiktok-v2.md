@@ -70,6 +70,13 @@ Problème : un sigle avec voyelle (ex. « DALS ») est écrit « D A L S » pour
 - [ ] *(Piste, non retenue)* Générer 2 à 3 prises pour les phrases à sigle épelé et garder la plus fluide.
 - Essais conservés dans `sorties/test-sigles/` (ignoré par git).
 
+### 1.9 Intro « Mur de liège » et Pigeon redessiné (2026-12-05)
+- [x] **Intro « Mur de liège »** (`video/composants/IntroMurLiege.tsx`, branchée dans `Quiz.tsx`, composition de studio `IntroMurLiege`) : 6 des 10 questions (la 1 toujours, les autres réparties) sont épinglées en grands polaroïds colorés (bandeau et épingle à la couleur de la catégorie) reliés par un fil rouge de la 1re à la dernière. Liège uniquement (3 teintes chaudes). Tout vient de `donnees.json`. Spoilers par l'image acceptés (décision du 2026-12-05).
+- [x] **Intro différente chaque jour** : `choisirVarianteMur(date)` tire de façon déterministe la teinte du liège, la caméra (recul depuis la carte 1 ou plongée sur la carte 1), les cartes pulsent une à une pendant la tenue, l'ordre d'apparition, la forme de l'en-tête et l'inclinaison. Même date = même intro. Test dans `tests/video.test.ts`.
+- [x] **Pigeon redessiné** (`Pigeon.tsx`) : dégradés, collier irisé, yeux à iris, squash & stretch, clignements irréguliers, option `decoupePapier`. Absent de l'intro.
+- [x] **Accroche d'ouverture** (décision du 2026-12-05) : base « Non, tu n'as pas vraiment suivi l'actu cette semaine. » + relance qui tourne selon la date (5 relances, `src/quiz/accroche.ts`). Plus d'appel Mistral pour l'accroche (`genererAccroche` supprimée), limites passées à 140 caractères / 22 mots. Voix ≈ 6,3 s, donc intro ≈ 6,7 s. Autres hooks proposés gardés pour plus tard : « 10 questions d'actu. Un sans-faute ? Je n'y crois pas. », « Tu suis vraiment l'actu ? Prouve-le au pigeon. », « Moins de 5 sur 10, et tu relis les infos demain. », « La question 8 est vicieuse. Tiens jusqu'au bout. », « Taggue celui qui aura 10 sur 10 sur l'actu du jour. », etc.
+- [x] Autres pistes d'intro conservées pour comparaison : `IntroJournal25D.tsx`, `IntrosPropositions.tsx` (rotative, dépêche, grille, chrono), `IntroCafe3D.tsx`.
+- [ ] À valider en vidéo complète : rythme, son de tampon, lisibilité des titres (22 px) ; piste : intro plus longue ou titres mis en avant un à un.
 ---
 
 ## 2. Restant à faire du plan V1 (pipeline & mise en production)
