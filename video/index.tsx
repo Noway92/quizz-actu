@@ -1,5 +1,6 @@
 import { Composition, registerRoot } from "remotion";
 import { Quiz } from "./Quiz";
+import { ComparaisonPigeon } from "./composants/ComparaisonPigeon";
 import { Intro } from "./composants/Ecrans";
 import { IntroJournal25D } from "./composants/IntroJournal25D";
 import { IntroMurLiege } from "./composants/IntroMurLiege";
@@ -52,6 +53,7 @@ const Racine = () => (
   <Composition id="ProtoIntro1Une" component={ProtoIntro1Une} width={LARGEUR} height={HAUTEUR} fps={FPS} durationInFrames={105} defaultProps={{ date: "2026-12-02" }} />
   <Composition id="ProtoIntro2Tunnel" component={ProtoIntro2Tunnel} width={LARGEUR} height={HAUTEUR} fps={FPS} durationInFrames={105} defaultProps={{ date: "2026-12-02" }} />
   <Composition id="ProtoIntro3Studio" component={ProtoIntro3Studio} width={LARGEUR} height={HAUTEUR} fps={FPS} durationInFrames={105} defaultProps={{ date: "2026-12-02" }} />
+  <Composition id="ComparaisonPigeon" component={ComparaisonPigeon} width={LARGEUR} height={HAUTEUR} fps={FPS} durationInFrames={FPS * 4} />
   <Composition id="Poses" component={PlanchePoses} width={LARGEUR} height={HAUTEUR} fps={FPS} durationInFrames={FPS * 4} />
   <Composition id="Tenues" component={PlancheTenues} width={LARGEUR} height={HAUTEUR} fps={FPS} durationInFrames={FPS * 4} />
   <Composition id="PriseEnMain" component={PlanchePriseEnMain} width={LARGEUR} height={HAUTEUR} fps={FPS} durationInFrames={FPS * 4} />
